@@ -1,0 +1,71 @@
+diff --git a/source/funkin/InitState.hx b/source/funkin/InitState.hx
+index 6c2d647..be88ff1 100644
+--- a/source/funkin/InitState.hx
++++ b/source/funkin/InitState.hx
+@@ -435,6 +435,16 @@ class InitState extends FlxState
+    */
+   function startGameNormally():Void
+   {
++    #if sys
++    // VS_MATT_DEBUG_AUTOPLAY: temporary local test harness (FNF_AUTOSONG=songId:variation:difficulty:bot:seconds)
++    var autoSong:String = Sys.getEnv("FNF_AUTOSONG");
++    if (autoSong != null && autoSong != "")
++    {
++      startSongFromEnv(autoSong);
++      return;
++    }
++    #end
++
+     var params:CLIParams = CLIUtil.processArgs();
+ 
+     if (params.chart.shouldLoadChart)
+@@ -503,6 +513,49 @@ class InitState extends FlxState
+    * @param songId
+    * @param difficultyId
+    */
++  #if sys
++  // VS_MATT_DEBUG_AUTOPLAY: temporary local test harness.
++  function startSongFromEnv(spec:String):Void
++  {
++    var parts = spec.split(':');
++    var songId = parts[0];
++    var variation = parts.length > 1 && parts[1] != '' ? parts[1] : Constants.DEFAULT_VARIATION;
++    var difficulty = parts.length > 2 && parts[2] != '' ? parts[2] : 'hard';
++    var bot = parts.length > 3 ? parts[3] == '1' : true;
++    var quitAfter = parts.length > 4 ? Std.parseFloat(parts[4]) : 0.0;
++
++    var songData:Null<funkin.play.song.Song> = funkin.data.song.SongRegistry.instance.fetchEntry(songId, {variation: variation});
++    if (songData == null)
++    {
++      trace('AUTOPLAY: could not find song ${songId} (variation ${variation})');
++      Sys.exit(2);
++      return;
++    }
++
++    trace('AUTOPLAY: starting ${songId} variation=${variation} difficulty=${difficulty} bot=${bot}');
++    FlxG.debugger.visible = false;
++    @:nullSafety(Off)
++    LoadingState.loadPlayState({
++      targetSong: songData,
++      targetDifficulty: difficulty,
++      targetVariation: variation,
++      botPlayMode: bot,
++    });
++
++    if (quitAfter > 0)
++    {
++      new flixel.util.FlxTimer().start(quitAfter, function(t:flixel.util.FlxTimer) {
++        trace('AUTOPLAY: timer elapsed, exiting.');
++        Sys.exit(0);
++      });
++    }
++  }
++  #end
++
++  /**
++   * @param songId
++   * @param difficultyId
++   */
+   function startSong(songId:String, difficultyId:String = 'normal'):Void
+   {
+     var songData:Null<funkin.play.song.Song> = funkin.data.song.SongRegistry.instance.fetchEntry(songId, {variation: Constants.DEFAULT_VARIATION});

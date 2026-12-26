@@ -1,0 +1,2165 @@
+#!/usr/bin/env python3
+"""
+Builds the `vs-matt-4k` Polymod package for vanilla Friday Night Funkin' v0.8.6
+from the source Psych Engine "Wii Funkin' - VS Matt" mod.
+
+Usage: python tools/vs_matt_port/build_mod.py
+"""
+import os
+import re
+import sys
+import json
+import shutil
+import glob
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from collections import OrderedDict
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import atlas_bounds as ab
+
+SRC = Path(r"C:\Games\FNF\Wii Funkin' - VS Matt\mods")
+MOD_ID = "vs-matt-4k"
+MOD = ROOT / "mods" / MOD_ID
+# Files for the default asset library (data, images, scripts, shaders, fonts)
+# live directly at the mod root in v-slice; audio goes in the `songs/` library,
+# and videos go in the `videos/` library.
+PRE = MOD
+DATA = PRE / "data"
+IMAGES = PRE / "images"
+SCRIPTS = PRE / "scripts"
+SHADERS = PRE / "shaders"
+FONTS = PRE / "fonts"
+
+GEN_BY = "VS Matt 4K v-slice port"
+SPARROW_CACHE = {}
+
+
+# ---------------------------------------------------------------------------
+# Song definitions (in-scope only: negative/old/6k/7k/9k variants excluded)
+# ---------------------------------------------------------------------------
+SET_KEY = "sportsgf"  # unused
+
+SONGS = [
+    {
+        "id": "ruckus",
+        "default": {
+            "folder": "ruckus", "chart": "ruckus-hard.json", "audio": "ruckus",
+            "difficulty": "hard", "rating": 6, "modchart": "ruckus", "events": True,
+            "songName": "Ruckus", "scripts": "ruckus",
+        },
+        "variations": {
+            "legacy": {
+                "folder": "ruckus", "chart": "ruckus-legacy.json", "audio": "ruckus-legacy",
+                "difficulty": "legacy", "rating": 7, "songName": "Ruckus Legacy",
+            }
+        },
+    },
+    {
+        "id": "target-practice",
+        "default": {
+            "folder": "target-practice", "chart": "target-practice-hard.json", "audio": "target-practice",
+            "difficulty": "hard", "rating": 7, "modchart": "target-practice", "events": True,
+            "songName": "Target Practice", "scripts": "target-practice",
+        },
+        "variations": {
+            "legacy": {
+                "folder": "target-practice", "chart": "target-practice-legacy.json", "audio": "target-practice-legacy",
+                "difficulty": "legacy", "rating": 8, "songName": "Target Practice Legacy",
+            }
+        },
+    },
+    {
+        "id": "target-practice-wg",
+        "default": {
+            "folder": "target-practice-wg", "chart": "target-practice-wg-white-gloves.json", "audio": "target-practice-wg",
+            "difficulty": "white-gloves", "rating": 8, "modchart": "target-practice-wg", "events": True,
+            "songName": "Target Practice WG", "scripts": "target-practice-wg",
+        },
+        "variations": {},
+    },
+    {
+        "id": "boxing-match",
+        "default": {
+            "folder": "boxing-match", "chart": "boxing-match-hard.json", "audio": "boxing-match",
+            "difficulty": "hard", "rating": 8, "modchart": "boxing-match", "events": True,
+            "songName": "Boxing Match", "scripts": "boxing-match",
+        },
+        "variations": {
+            "legacy": {
+                "folder": "boxing-match", "chart": "boxing-match-legacy.json", "audio": "boxing-match-legacy",
+                "difficulty": "legacy", "rating": 9, "songName": "Boxing Match Legacy",
+            }
+        },
+    },
+    {
+        "id": "boxing-match-wg",
+        "default": {
+            "folder": "boxing-match-wg", "chart": "boxing-match-wg-white-gloves.json", "audio": "boxing-match-wg",
+            "difficulty": "white-gloves", "rating": 9, "modchart": "boxing-match-wg", "events": True,
+            "songName": "Boxing Match WG", "scripts": "boxing-match-wg",
+        },
+        "variations": {},
+    },
+    {
+        "id": "sporting",
+        "default": {
+            "folder": "sporting", "chart": "sporting-hard.json", "audio": "sporting",
+            "difficulty": "hard", "rating": 8, "modchart": "sporting", "events": True,
+            "songName": "Sporting", "scripts": "sporting",
+        },
+        "variations": {
+            "legacy": {
+                "folder": "sporting", "chart": "sporting-legacy.json", "audio": "sporting-legacy",
+                "difficulty": "legacy", "rating": 9, "songName": "Sporting Legacy",
+            }
+        },
+    },
+]
+
+# All characters referenced by charts, stages, scripts and character swaps.
+CHAR_IDS = [
+    "sportsbf", "sportsgf", "matt", "mattRuckus1", "mattRuckus2",
+    "boxing_bf", "boxingmatt",
+    "wgbf", "wggf", "wgmatt2", "wgbf-fly", "wgmatt-fly",
+    "wgbf-final", "wgmatt-final", "wgbf-dead", "wgbf-fly-dead", "wgbf-final-dead",
+]
+# icon id -> source file in mods/images/icons
+ICON_FILES = {
+    "bf": "icon-bf.png", "matt": "icon-matt.png", "wgmatt": "icon-wgmatt.png",
+    "wgbf": "wgbf.png", "gf": None,
+}
+
+STAGES = ["arenanew", "arenawg", "boxingnightnew", "eclipsewg"]
+FINAL_OBJECT_NAMES = []  # populated by build_stages(), injected into the eclipsewg stage script
+FINAL_OBJECT_DATA = []  # [name, group, x, y] for every eclipsewg final-phase object
+# Characters used as the player (Boyfriend). v-slice stores the same `flipX` flag
+# as Psych `flip_x` (stock bf.json uses flipX=true); Stage.addCharacter flips BF at runtime.
+BF_IDS = {"sportsbf", "boxing_bf", "wgbf", "wgbf-fly", "wgbf-final", "wgbf-dead", "wgbf-fly-dead", "wgbf-final-dead"}
+
+NEXT_CHAR = {"mattRuckus1": "matt", "mattRuckus2": "matt"}  # helper
+
+
+def load_json(path):
+    with open(path, "r", encoding="utf-8-sig") as f:
+        return json.load(f)
+
+
+def write_json(path, data, indent=2):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=indent, ensure_ascii=False)
+        f.write("\n")
+
+
+def write_text(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+def num(v):
+    f = float(v)
+    if abs(f - round(f)) < 1e-9:
+        return int(round(f))
+    return f
+
+
+# ---------------------------------------------------------------------------
+# Chart conversion
+# ---------------------------------------------------------------------------
+def convert_chart(song, chart_path, difficulty):
+    data = load_json(chart_path)["song"]
+    sections = data.get("notes", [])
+    notes = []
+    kind_map = {"No Animation": "no-animation"}
+    for sec in sections:
+        must_hit = bool(sec.get("mustHitSection", False))
+        for n in sec.get("sectionNotes", []):
+            if not isinstance(n, list) or len(n) < 2:
+                continue
+            t = float(n[0])
+            d = int(n[1])
+            length = float(n[2]) if len(n) > 2 and n[2] is not None else 0.0
+            if t < 0 or d < 0:
+                continue
+            if d > 7:
+                d = d % 8
+            if not must_hit:
+                d = d - 4 if d >= 4 else d + 4
+            rec = OrderedDict()
+            rec["t"] = num(round(t, 4))
+            rec["d"] = d
+            if length > 0:
+                rec["l"] = num(round(length, 4))
+            if len(n) > 3 and isinstance(n[3], str) and n[3].strip():
+                k = n[3].strip()
+                rec["k"] = kind_map.get(k, k.lower().replace(" ", "-"))
+            notes.append(rec)
+    notes.sort(key=lambda r: (r["t"], r["d"]))
+    return data, notes
+
+
+def build_time_changes(chart):
+    bpm = float(chart.get("bpm", 100.0))
+    changes = [OrderedDict([("t", 0), ("b", 0), ("bpm", num(bpm)), ("bt", [4, 4, 4, 4])])]
+    sections = chart.get("notes", [])
+    prev_t = 0.0
+    prev_bpm = bpm
+    beat = 0.0
+    for sec in sections:
+        if not sec.get("changeBPM"):
+            continue
+        nb = float(sec.get("bpm", bpm))
+        if not sec.get("sectionNotes"):
+            continue
+        t = float(sec["sectionNotes"][0][0])
+        beat = beat + (t - prev_t) / (60000.0 / prev_bpm)
+        changes.append(OrderedDict([
+            ("t", num(round(t, 4))), ("b", round(beat, 4)),
+            ("bpm", num(nb)), ("bt", [4, 4, 4, 4]),
+        ]))
+        prev_t = t
+        prev_bpm = nb
+    return changes
+
+
+def convert_events(chart):
+    events = []
+    for e in chart.get("events", []) or []:
+        if not isinstance(e, list) or len(e) < 2:
+            continue
+        t = float(e[0])
+        if t < 0:
+            continue
+        payload = e[1]
+        if isinstance(payload, list) and payload and isinstance(payload[0], list):
+            entries = payload
+        elif isinstance(payload, list):
+            entries = [payload]
+        else:
+            continue
+        for ent in entries:
+            ent = list(ent)
+            if not ent:
+                continue
+            name = str(ent[0])
+            if name == "IntroTime":
+                continue  # no-op for v-slice
+            vals = [("" if v is None else str(v)) for v in ent[1:]]
+            while len(vals) < 2:
+                vals.append("")
+            rec = OrderedDict([("t", num(round(t, 4))), ("e", name)])
+            rec["v"] = vals
+            events.append(rec)
+    events.sort(key=lambda r: r["t"])
+    return events
+
+
+def text_file(path, default=""):
+    try:
+        return Path(path).read_text(encoding="utf-8-sig").strip()
+    except Exception:
+        return default
+
+
+def build_songs():
+    song_dir = MOD / "songs"
+    for spec in SONGS:
+        sid = spec["id"]
+        variants = [("default", spec["default"])] + list(spec.get("variations", {}).items())
+        default_chart = None
+        for var_id, v in variants:
+            folder = SRC / "data" / v["folder"]
+            chart_raw, notes = convert_chart(sid, folder / v["chart"], v["difficulty"])
+            time_changes = build_time_changes(chart_raw)
+            is_default = var_id == "default"
+            suffix = "" if is_default else "-" + var_id
+            # chart file
+            chart = OrderedDict()
+            chart["version"] = "2.0.0"
+            chart["scrollSpeed"] = {v["difficulty"]: num(round(float(chart_raw.get("speed", 1.0)), 4))}
+            chart["events"] = convert_events(chart_raw) if v.get("events", False) else []
+            chart["notes"] = {v["difficulty"]: notes}
+            chart["generatedBy"] = GEN_BY
+            chart_path = DATA / "songs" / sid / f"{sid}-chart{suffix}.json"
+            if is_default:
+                chart_path = DATA / "songs" / sid / f"{sid}-chart.json"
+            write_json(chart_path, chart)
+            # metadata
+            artist = text_file(folder / "composer.txt", "Unknown")
+            charter = text_file(folder / "charter.txt", "Unknown")
+            meta = OrderedDict()
+            meta["version"] = "2.2.4"
+            meta["songName"] = v.get("songName") or chart_raw.get("song", sid)
+            meta["artist"] = artist
+            meta["charter"] = charter
+            meta["offsets"] = {}
+            play = OrderedDict()
+            if is_default and spec.get("variations"):
+                play["songVariations"] = list(spec["variations"].keys())
+            play["difficulties"] = [v["difficulty"]]
+            chars = OrderedDict()
+            chars["player"] = chart_raw.get("player1") or "bf"
+            chars["girlfriend"] = chart_raw.get("gfVersion") or chart_raw.get("player3") or "gf"
+            chars["opponent"] = chart_raw.get("player2") or "dad"
+            if not is_default:
+                chars["instrumental"] = var_id
+            chars["altInstrumentals"] = []
+            chars["opponentVocals"] = []
+            chars["playerVocals"] = []
+            play["characters"] = chars
+            play["stage"] = chart_raw.get("stage") or "mainStage"
+            play["noteStyle"] = "funkin"
+            play["ratings"] = {v["difficulty"]: v["rating"]}
+            play["album"] = None
+            play["previewStart"] = 0
+            play["previewEnd"] = 0.2
+            meta["playData"] = play
+            meta["generatedBy"] = GEN_BY
+            meta["timeFormat"] = "ms"
+            meta["timeChanges"] = time_changes
+            meta_path = DATA / "songs" / sid / (f"{sid}-metadata{suffix}.json")
+            if is_default:
+                meta_path = DATA / "songs" / sid / f"{sid}-metadata.json"
+            write_json(meta_path, meta)
+            default_chart = chart_raw if is_default else default_chart
+            # audio
+            src_audio = SRC / "songs" / v["audio"]
+            dst_audio = song_dir / sid
+            dst_audio.mkdir(parents=True, exist_ok=True)
+            for fn in ("Inst.ogg", "Voices.ogg"):
+                sp = src_audio / fn
+                if not sp.exists():
+                    print("  WARN missing audio", sp)
+                    continue
+                if fn == "Inst.ogg":
+                    out = f"Inst{suffix}.ogg"
+                else:
+                    out = f"Voices{suffix}.ogg"
+                shutil.copy2(sp, dst_audio / out)
+        print(f"[song] {sid}: {len(variants)} variation(s)")
+
+
+# ---------------------------------------------------------------------------
+# Characters
+# ---------------------------------------------------------------------------
+def sparrow_idle_info(atlas_path, idle_prefix):
+    """Return (w,h,offx,offy) for first frame of prefix from sparrow XML."""
+    cache_key = (str(atlas_path), idle_prefix)
+    if cache_key in SPARROW_CACHE:
+        return SPARROW_CACHE[cache_key]
+    xml_path = Path(str(atlas_path) + ".xml")
+    root = ET.parse(xml_path).getroot()
+    first = None
+    for el in root.iter():
+        if el.tag.split("}")[-1] != "SubTexture":
+            continue
+        nm = el.attrib.get("name", "")
+        if nm.startswith(idle_prefix):
+            first = el.attrib
+            break
+    if first is None:
+        for el in root.iter():
+            if el.tag.split("}")[-1] == "SubTexture":
+                first = el.attrib
+                break
+    if first is None:
+        res = (0, 0, 0, 0)
+    else:
+        w = float(first.get("frameWidth") or first.get("width") or 0)
+        h = float(first.get("frameHeight") or first.get("height") or 0)
+        fx = float(first.get("frameX") or 0)
+        fy = float(first.get("frameY") or 0)
+        res = (w, h, fx, fy)
+    SPARROW_CACHE[cache_key] = res
+    return res
+
+
+def atlas_symbol_bounds(folder, symbol):
+    aj, syms, sprites = ab.load_atlas(str(folder))
+    sym = syms.get(symbol)
+    if sym is None:
+        # try case-insensitive / contains
+        for k, v in syms.items():
+            if k and symbol and (k.lower() == symbol.lower()):
+                sym = v
+                break
+    if sym is None:
+        return None
+    return ab.timeline_bounds(sym.get("TL", {}), [1, 0, 0, 1, 0, 0], syms, sprites)
+
+
+def convert_characters():
+    char_out = DATA / "characters"
+    src_chars = SRC / "characters"
+    src_images = SRC / "images"
+    info = {}
+    for cid in CHAR_IDS:
+        jp = src_chars / f"{cid}.json"
+        if not jp.exists():
+            print("  WARN missing character json", cid)
+            continue
+        src = load_json(jp)
+        image = src.get("image") or f"characters/{cid}"
+        img_dir = src_images / image
+        is_atlas = (img_dir / "Animation.json").exists()
+        render_type = "animateatlas" if is_atlas else "sparrow"
+        anims = []
+        anim_by_name = {}
+        idle_offsets = [0.0, 0.0]
+        idle_prefix = "idle"
+        idle_anim_key = "idle"
+        for a in src.get("animations", []):
+            anim_name = str(a.get("anim", ""))
+            prefix = str(a.get("name", ""))
+            offs = a.get("offsets") or [0, 0]
+            rec = OrderedDict()
+            rec["name"] = anim_name
+            rec["prefix"] = prefix
+            if is_atlas:
+                # Psych's atlas characters reference animation *symbols* (e.g. "MattPoses/matt idle").
+                rec["animType"] = "symbol"
+            rec["offsets"] = [num(offs[0]), num(offs[1])]
+            rec["looped"] = bool(a.get("loop", False))
+            rec["frameRate"] = a.get("fps", 24)
+            indices = a.get("indices") or []
+            if indices:
+                rec["frameIndices"] = [int(x) for x in indices]
+            anims.append(rec)
+            anim_by_name[anim_name] = (prefix, offs, indices)
+            if anim_name == "idle":
+                idle_offsets = [float(offs[0]), float(offs[1])]
+                idle_prefix = prefix
+        if "danceLeft" not in anim_by_name and "idle" not in anim_by_name and anims:
+            # v-slice's Bopper.dance() always tries `idle` on spawn; alias it to the first
+            # animation so sprite-only characters (e.g. mattRuckus1/2) land on a valid pose.
+            base = dict(anims[0])
+            base["name"] = "idle"
+            anims.insert(0, base)
+            anim_by_name["idle"] = (base["prefix"], [base.get("offsets", [0, 0])[0], base.get("offsets", [0, 0])[1]], [])
+        # The animation shown right after resetCharacter() is danceLeft (if present), else idle, else the first one.
+        if "danceLeft" in anim_by_name:
+            base_key = "danceLeft"
+            idle_anim_key = "danceLeft"
+        elif "idle" in anim_by_name:
+            base_key = "idle"
+            idle_anim_key = "idle"
+        else:
+            base_key = anims[0]["name"] if anims else "idle"
+            idle_anim_key = base_key
+        base_prefix, base_offs, base_indices = anim_by_name.get(base_key, (idle_prefix, idle_offsets, []))
+        # idle frame size (needed to convert Psych stage coordinates to v-slice "feet" coordinates)
+        if is_atlas:
+            b = atlas_symbol_bounds(img_dir, base_prefix)
+            if b:
+                fw = b[2] - b[0]
+                fh = b[3] - b[1]
+            else:
+                tb, ib, _ = ab.idle_bounds(str(img_dir))
+                bb = ib or tb
+                fw, fh = (bb[2] - bb[0], bb[3] - bb[1]) if bb else (0, 0)
+            # copy whole folder
+            dst = IMAGES / image
+            if dst.exists():
+                shutil.rmtree(dst)
+            shutil.copytree(img_dir, dst)
+        else:
+            fw, fh, dfx, dfy = sparrow_idle_info(src_images / image, base_prefix)
+            for ext in (".png", ".xml"):
+                sp = src_images / (image + ext)
+                if sp.exists():
+                    dp = IMAGES / (image + ext)
+                    dp.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(sp, dp)
+                else:
+                    print("  WARN missing sparrow file", sp)
+        scale = float(src.get("scale", 1) or 1)
+        icon = src.get("healthicon") or cid
+        cd = OrderedDict()
+        cd["version"] = "1.0.2"
+        cd["name"] = cid
+        cd["renderType"] = render_type
+        cd["assetPath"] = image
+        cd["scale"] = num(scale)
+        cd["healthIcon"] = {"id": icon}
+        src_flip = bool(src.get("flip_x", False))
+        cd["flipX"] = src_flip
+        # Psych's `position` is folded into the stage character coordinates (see char_slot);
+        # v-slice globalOffsets are kept at zero so idle placement math stays exact.
+        cd["offsets"] = [0, 0]
+        cd["cameraOffsets"] = [num(x) for x in (src.get("camera_position") or [0, 0])]
+        cd["singTime"] = num(src.get("sing_duration", 4) or 4)
+        cd["danceEvery"] = 2.0
+        cd["isPixel"] = bool(src.get("no_antialiasing", False))
+        cd["startingAnimation"] = "idle" if any(a["name"] == "idle" for a in anims) else (anims[0]["name"] if anims else None)
+        cd["animations"] = anims
+        write_json(char_out / f"{cid}.json", cd)
+        info[cid] = {
+            "src": src, "renderType": render_type, "fw": fw, "fh": fh,
+            "idleOffsets": idle_offsets, "idleAnim": idle_anim_key,
+            "scale": scale, "image": image,
+        }
+    # icons
+    icons_out = IMAGES / "icons"
+    for icon_id, fn in ICON_FILES.items():
+        if fn is None:
+            continue
+        sp = src_images / "icons" / fn
+        if sp.exists():
+            icons_out.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(sp, icons_out / f"icon-{icon_id}.png")
+        else:
+            print("  WARN missing icon", sp)
+    print(f"[characters] {len(info)} converted")
+    return info
+
+
+# ---------------------------------------------------------------------------
+# Stages
+# ---------------------------------------------------------------------------
+def char_slot(info, cid, gx, gy):
+    """Convert a Psych stage anchor + character position into v-slice feet coordinates.
+
+    Psych draws the character frame top-left at (gx + json.position.x - animOffset.x,
+    gy + json.position.y - animOffset.y). v-slice renders at
+    (feet.x - width/2 - animOffset.x, feet.y - height - animOffset.y) with zero globalOffsets,
+    so feet = (gx + json.position.x + width/2, gy + json.position.y + height).
+    """
+    c = info.get(cid)
+    if c is None:
+        return [num(gx), num(gy)]
+    px, py = c["src"].get("position") or [0, 0]
+    s = c["scale"]
+    fw, fh = c["fw"], c["fh"]
+    feet = [num(gx + px + fw * s / 2.0), num(gy + py + fh * s)]
+    return feet
+
+
+def stage_prop(name, asset, pos, scroll, scale=1.0, z=10, zrot=0, anims=None, starting=None, alpha=1.0, flipX=False, animType="sparrow"):
+    p = OrderedDict()
+    p["zIndex"] = z
+    p["danceEvery"] = 0
+    p["position"] = [num(round(pos[0], 2)), num(round(pos[1], 2))]
+    if isinstance(scale, (list, tuple)):
+        p["scale"] = [num(scale[0]), num(scale[1])]
+    else:
+        p["scale"] = num(scale)
+    p["name"] = name
+    p["animType"] = animType
+    p["isPixel"] = False
+    if flipX:
+        p["flipX"] = True
+    p["scroll"] = [num(scroll[0]), num(scroll[1])]
+    p["assetPath"] = asset
+    if alpha != 1.0:
+        p["alpha"] = alpha
+    if anims:
+        p["animations"] = anims
+        if starting:
+            p["startingAnimation"] = starting
+    else:
+        p["animations"] = []
+    return p
+
+
+def anim_def(name, prefix, fps=24, loop=True, offsets=None, indices=None):
+    a = OrderedDict()
+    a["name"] = name
+    a["prefix"] = prefix
+    a["looped"] = loop
+    a["frameRate"] = fps
+    a["offsets"] = offsets or [0, 0]
+    if indices:
+        a["frameIndices"] = indices
+    return a
+
+
+def copy_videos():
+    vids = ["BM_midcutscene", "BMWG_intro", "BMWG_midcutscene", "TPWG_endcutscene"]
+    vout = MOD / "videos"
+    vout.mkdir(parents=True, exist_ok=True)
+    for name in vids:
+        sp = SRC / "videos" / (name + ".mp4")
+        if sp.exists():
+            shutil.copy2(sp, vout / (name + ".mp4"))
+        else:
+            print("  WARN missing video", sp)
+    print("[videos] copied", len(list(vout.glob("*.mp4"))))
+
+
+def build_stages(char_info):
+    stage_out = DATA / "stages"
+    stage_specs = load_json(SRC / "stages" / "arenanew.json")  # not used directly; hard-coded below
+    # copy stage image folders
+    for folder in ("arena_", "arenawg_", "boxingnight_", "eclipsewg_"):
+        sp = SRC / "images" / folder
+        dp = IMAGES / folder
+        if dp.exists():
+            shutil.rmtree(dp)
+        shutil.copytree(sp, dp)
+    for fn in ("near.png", "blackBG.png"):
+        sp = SRC / "images" / fn
+        if sp.exists():
+            shutil.copy2(sp, IMAGES / fn)
+
+    # ---------------- arenanew ----------------
+    j = load_json(SRC / "stages" / "arenanew.json")
+    cam_bf = j.get("camera_boyfriend") or [0, 0]
+    cam_dad = j.get("camera_opponent") or [0, 0]
+    cam_gf = j.get("camera_girlfriend") or [0, 0]
+    props = [
+        stage_prop("skyBG", "arena_/skyBG", (-450, -175), (0.3, 0.3), 0.9, 10),
+        stage_prop("standsBG", "arena_/standsBG", (-450, -225), (0.47, 0.47), 0.9, 20),
+    ]
+    crowd_pos = {6: (900, 120), 5: (-400, 130), 4: (-357, 230), 3: (875, 220), 2: (850, 310), 1: (-350, 300)}
+    # add order in Lua: 6,5,4,3,2,1 => z increases in that order
+    z = 30
+    for numi in (6, 5, 4, 3, 2, 1):
+        x, y = crowd_pos[numi]
+        props.append(stage_prop(f"crowd{numi}", "arena_/crowd", (x, y), (0.47, 0.47), 0.9, z,
+                                anims=[anim_def(f"crowd {numi}", f"crowd {numi}", 24, False)]))
+        z += 1
+    props.append(stage_prop("railingnew", "arena_/railingBG", (-450, -200), (0.52, 0.52), 0.9, 40))
+    props.append(stage_prop("groundBG", "arena_/groundBG", (-450, -100), (1.0, 1.0), 0.9, 50))
+    chars = OrderedDict()
+    chars["bf"] = OrderedDict([("zIndex", 300), ("scale", 1), ("position", char_slot(char_info, j.get("player1", "sportsbf"), *j["boyfriend"])), ("cameraOffsets", cam_bf)])
+    chars["dad"] = OrderedDict([("zIndex", 200), ("scale", 1), ("position", char_slot(char_info, j.get("player2", "matt"), *j["opponent"])), ("cameraOffsets", cam_dad)])
+    chars["gf"] = OrderedDict([("zIndex", 100), ("scale", 1), ("position", char_slot(char_info, j.get("gfVersion", "sportsgf"), *j["girlfriend"])), ("cameraOffsets", cam_gf)])
+    st = OrderedDict()
+    st["version"] = "1.0.2"
+    st["name"] = "Arena New"
+    st["cameraZoom"] = num(j.get("defaultZoom", 0.7))
+    st["directory"] = ""
+    st["characters"] = chars
+    st["props"] = props
+    write_json(stage_out / "arenanew.json", st)
+
+    # ---------------- arenawg ----------------
+    j = load_json(SRC / "stages" / "arenawg.json")
+    props = []
+    props.append(stage_prop("sky", "arenawg_/sky", (-450, -500), (0.1, 0.1), 2.0, 5))
+    # moon (Target Practice WG) and sun (kept for completeness, hidden by default)
+    # x is screen-centered at runtime by the stage script.
+    props.append(stage_prop("moon", "arenawg_/moon", (1124, 43), (0.02, 0.02), 0.8, 8))
+    props.append(stage_prop("sun", "arenawg_/sun", (1445, 40), (0.02, 0.02), 0.8, 8, alpha=0.0))
+    for i in range(4):
+        props.append(stage_prop(f"blackBG{i}", "blackBG", (-450, 100 + i * 10), (0.75 - i * 0.1, 0.75 - i * 0.1), (2560, 2), 20 + i))
+    props.append(stage_prop("ground", "arenawg_/ground", (-450, 809), (1.0, 1.0), 1.0, 70))
+    chars = OrderedDict()
+    chars["bf"] = OrderedDict([("zIndex", 300), ("scale", 1), ("position", char_slot(char_info, j.get("player1", "wgbf"), *j["boyfriend"])), ("cameraOffsets", [0, 0])])
+    chars["dad"] = OrderedDict([("zIndex", 200), ("scale", 1), ("position", char_slot(char_info, j.get("player2", "wgmatt2"), *j["opponent"])), ("cameraOffsets", [0, 0])])
+    chars["gf"] = OrderedDict([("zIndex", 100), ("scale", 1), ("position", char_slot(char_info, j.get("gfVersion", "wggf"), *j["girlfriend"])), ("cameraOffsets", [0, 0])])
+    st = OrderedDict()
+    st["version"] = "1.0.2"
+    st["name"] = "Arena WG"
+    st["cameraZoom"] = num(j.get("defaultZoom", 0.7))
+    st["directory"] = ""
+    st["characters"] = chars
+    st["props"] = props
+    write_json(stage_out / "arenawg.json", st)
+
+    # ---------------- boxingnightnew ----------------
+    j = load_json(SRC / "stages" / "boxingnightnew.json")
+    cam_bf = j.get("camera_boyfriend") or [0, 0]
+    cam_dad = j.get("camera_opponent") or [0, 0]
+    cam_gf = j.get("camera_girlfriend") or [0, 0]
+    props = [
+        stage_prop("bg", "boxingnight_/bg", (-500, -125), (0.7, 0.7), (1.8, 1.8), 10),
+        stage_prop("crowd1", "boxingnight_/crowd1", (-500, -325 + 400 * 0.9), (0.3, 0.3), (1.8, 1.8), 20),
+        stage_prop("crowd2", "boxingnight_/crowd2", (-500, -325 + 641 * 0.9), (0.5, 0.5), (1.8, 1.8), 21),
+        stage_prop("crowd3", "boxingnight_/crowd3", (-500, -325 + 768 * 0.9), (0.7, 0.7), (1.8, 1.8), 22),
+        stage_prop("ring", "boxingnight_/ring", (-600, -300 + 484 * 0.9), (1.0, 1.0), 0.9, 30),
+    ]
+    chars = OrderedDict()
+    chars["bf"] = OrderedDict([("zIndex", 300), ("scale", 1), ("position", char_slot(char_info, j.get("player1", "boxing_bf"), *j["boyfriend"])), ("cameraOffsets", cam_bf)])
+    chars["dad"] = OrderedDict([("zIndex", 200), ("scale", 1), ("position", char_slot(char_info, j.get("player2", "boxingmatt"), *j["opponent"])), ("cameraOffsets", cam_dad)])
+    chars["gf"] = OrderedDict([("zIndex", 100), ("scale", 1), ("position", char_slot(char_info, j.get("gfVersion", "sportsgf"), *j["girlfriend"])), ("cameraOffsets", cam_gf)])
+    st = OrderedDict()
+    st["version"] = "1.0.2"
+    st["name"] = "Boxing Night New"
+    st["cameraZoom"] = num(j.get("defaultZoom", 0.7))
+    st["directory"] = ""
+    st["characters"] = chars
+    st["props"] = props
+    write_json(stage_out / "boxingnightnew.json", st)
+
+    # ---------------- eclipsewg ----------------
+    j = load_json(SRC / "stages" / "eclipsewg.json")
+    props = []
+    props.append(stage_prop("spaceE", "eclipsewg_/spaceCombinedEmpty", (-1300, -750), (0.03, 0.03), 2.0, 5, alpha=1.0))
+    props.append(stage_prop("space", "eclipsewg_/spaceCombined", (-1900, -1350), (0.1, 0.1), 3.0, 6, alpha=0.001))
+    props.append(stage_prop("wiikz", "eclipsewg_/wiikz", (-1050 + 28, -100 + 1123), (0.6, 1.0), 2.0, 8, alpha=0.001))
+    props.append(stage_prop("bluematt", "eclipsewg_/bluematt", (-1050 + 4429, -100 + 1174), (0.6, 1.0), 2.0, 9, alpha=0.001))
+    props.append(stage_prop("moon", "eclipsewg_/moon", (-450 + 894, -100 + 1926), (1.0, 1.0), 2.0, 12, alpha=0.001))
+    # final phase sky objects
+    props.append(stage_prop("sunF", "eclipsewg_/final/Sun", (100, -250), (0.02, 0.02), 1.0, 4, alpha=0.001))
+    props.append(stage_prop("earthF", "eclipsewg_/final/Earth", (-500, 400), (0.02, 0.02), 1.0, 4, alpha=0.001))
+    props.append(stage_prop("astF", "eclipsewg_/final/Asteroids", (-500, 500), (0.05, 0.05), 1.0, 4, alpha=0.001))
+    # final phase objects (read from source stage script table)
+    src_lua = (SRC / "stages" / "eclipsewg.lua").read_text(encoding="utf-8-sig")
+    m = re.search(r"local finalPhaseObjects\s*=\s*\{(.*?)\n\}", src_lua, re.S)
+    final_objs = []
+    if m:
+        for om in re.finditer(r"\{(\d+),\s*'([^']+)',\s*(-?\d+),\s*(-?\d+)\}", m.group(1)):
+            grp, asset, x, y = int(om.group(1)), om.group(2), int(om.group(3)), int(om.group(4))
+            final_objs.append((grp, asset, x, y))
+    FINAL_OBJECT_NAMES.clear()
+    FINAL_OBJECT_DATA.clear()
+    for grp, asset, x, y in final_objs:
+        nm = asset.split("/")[-1]
+        FINAL_OBJECT_NAMES.append(nm)
+        FINAL_OBJECT_DATA.append([nm, grp, x, y])
+        offset = 2560 * (grp - 1)
+        props.append(stage_prop(nm, "eclipsewg_/final/" + asset, (x - 100 + offset, y - 100), (0.2, 0.2), 1.0, 15, alpha=0.001))
+    # splash/dummy props referenced by scripts (created in stage script)
+    chars = OrderedDict()
+    # eclipsewg.lua onCreatePost: dad.x += 750; boyfriend.x -= 750 for the flying phase.
+    bf_pos = char_slot(char_info, j.get("player1", "wgbf-fly"), *j["boyfriend"])
+    dad_pos = char_slot(char_info, j.get("player2", "wgmatt-fly"), *j["opponent"])
+    bf_pos[0] -= 750
+    dad_pos[0] += 750
+    chars["bf"] = OrderedDict([("zIndex", 300), ("scale", 1), ("position", bf_pos), ("cameraOffsets", [0, 0])])
+    chars["dad"] = OrderedDict([("zIndex", 200), ("scale", 1), ("position", dad_pos), ("cameraOffsets", [0, 0])])
+    chars["gf"] = OrderedDict([("zIndex", 100), ("scale", 1), ("position", char_slot(char_info, j.get("gfVersion", "wggf"), *j["girlfriend"])), ("cameraOffsets", [0, 0])])
+    st = OrderedDict()
+    st["version"] = "1.0.2"
+    st["name"] = "Eclipse WG"
+    st["cameraZoom"] = num(j.get("defaultZoom", 0.6))
+    st["directory"] = ""
+    st["characters"] = chars
+    st["props"] = props
+    write_json(stage_out / "eclipsewg.json", st)
+
+    # copy stage assets referenced directly by scripts (BMWG death sounds not needed)
+    print("[stages] built", len(STAGES), "stages;", len(final_objs), "eclipse final objects")
+
+
+# ---------------------------------------------------------------------------
+# Freeplay levels
+# ---------------------------------------------------------------------------
+def build_levels():
+    # copy source week title cards
+    titles = IMAGES / "storymenu" / "titles"
+    for fn in ("wiik1.png", "wiik2.png", "wiikwg.png"):
+        sp = SRC / "images" / "storymenu" / fn
+        if sp.exists():
+            titles.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(sp, titles / fn)
+    specs = [
+        ("vs-matt-wiik1", "1wiik1.json", "wiik1", "WIIK 1", ["ruckus", "target-practice"]),
+        ("vs-matt-wiik2", "2wiik2.json", "wiik2", "WIIK 2", ["sporting", "boxing-match"]),
+        ("vs-matt-wg", "5wiikWG.json", "wiikwg", "WHITE GLOVES", ["target-practice-wg", "boxing-match-wg"]),
+    ]
+    levels_out = DATA / "levels"
+    for lid, wfn, title, capname, songs in specs:
+        wp = SRC / "weeks" / wfn
+        week = load_json(wp) if wp.exists() else {}
+        color = week.get("freeplayColor") or [146, 113, 253]
+        bg = "#%02X%02X%02X" % (int(color[0]), int(color[1]), int(color[2]))
+        lv = OrderedDict()
+        lv["version"] = "1.0.2"
+        lv["name"] = week.get("storyName") or lid
+        lv["capsule"] = {"name": capname}
+        lv["titleAsset"] = f"storymenu/titles/{title}"
+        lv["props"] = []
+        lv["visible"] = True
+        lv["songs"] = songs
+        lv["background"] = bg
+        write_json(levels_out / f"{lid}.json", lv)
+    print("[levels] built", len(specs), "freeplay levels")
+
+
+# ---------------------------------------------------------------------------
+# Shaders (copy/translate GLSL + collect metadata)
+# ---------------------------------------------------------------------------
+SHADER_SOURCES = {
+    "GreyscaleEffect": ["GreyscaleEffect.frag", "GreyscaleEffect.txt"],
+    "BlurEffect": ["BlurEffect.frag", "BlurEffectNew.txt"],
+    "BloomEffect": ["BloomEffect.frag", "BloomEffect.txt"],
+    "MirrorRepeatWarpEffect": ["MirrorRepeatWarpEffect.frag", "MirrorRepeatWarpEffect.txt"],
+    "BarsEffect": ["BarsEffect.frag", "BarsEffect.txt"],
+    "ColorFillEffect": ["ColorFillEffect.frag", "ColorFillEffect.txt"],
+    "SpeedEffect": ["SpeedEffect.frag", "SpeedEffect.txt"],
+    "PerlinSmokeEffect": ["PerlinSmokeEffect.frag", "PerlinSmokeEffect.txt"],
+    "ChromAbEffect": ["ChromAbEffect.frag", "ChromAbEffect.txt"],
+    "PerlinMirrorRepeatEffect": ["PerlinMirrorRepeatEffect.frag", "PerlinMirrorRepeatEffect.txt", "PerlinMirrorRepeatEffect.vert"],
+    "VHSEffect": ["VHSEffect.frag", "VHSEffect.txt"],
+}
+
+
+def parse_shader_defaults(txt_path):
+    defaults = OrderedDict()
+    for line in txt_path.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip()
+        if not line or line.startswith("//"):
+            continue
+        parts = line.split()
+        if len(parts) >= 2:
+            try:
+                defaults[parts[0]] = float(parts[1])
+            except ValueError:
+                pass
+    return defaults
+
+
+def shader_uniforms(frag_text, vert_text):
+    names = set()
+    for txt in (frag_text or "", vert_text or ""):
+        for m in re.finditer(r"uniform\s+(?:float|int|bool)\s+([A-Za-z_][A-Za-z0-9_]*)", txt):
+            names.add(m.group(1))
+    return names
+
+
+def prepare_shaders():
+    out = SHADERS / "vs-matt"
+    out.mkdir(parents=True, exist_ok=True)
+    src_shaders = SRC / "shaders"
+    meta = {}
+    for shader_name, files in SHADER_SOURCES.items():
+        frag_file = files[0]
+        frag_text = (src_shaders / frag_file).read_text(encoding="utf-8-sig")
+        vert_file = next((f for f in files if f.endswith(".vert")), None)
+        vert_text = (src_shaders / vert_file).read_text(encoding="utf-8-sig") if vert_file else None
+        txt_file = next((f for f in files if f.endswith(".txt")), None)
+        defaults = parse_shader_defaults(src_shaders / txt_file) if txt_file else OrderedDict()
+        uniforms = shader_uniforms(frag_text, vert_text)
+        (out / frag_file).write_text(frag_text, encoding="utf-8", newline="\n")
+        if vert_file:
+            (out / vert_file).write_text(vert_text, encoding="utf-8", newline="\n")
+        meta[shader_name] = {
+            "frag": f"vs-matt/{Path(frag_file).stem}",
+            "vert": (f"vs-matt/{vert_file}") if vert_file else None,
+            "defaults": defaults,
+            "uniforms": uniforms,
+            "hasTime": ("iTime" in uniforms),
+        }
+    # perspective shaders used by the eclipsewg stage
+    for base, vert_file, frag_out in (
+        ("perspective", "perspective.vert", None),
+        ("perspectiveBeam", "perspectiveBeam.vert", "perspectiveBeam.frag"),
+    ):
+        vtxt = (src_shaders / vert_file).read_text(encoding="utf-8-sig")
+        (out / vert_file).write_text(vtxt, encoding="utf-8", newline="\n")
+        if frag_out:
+            ftxt = (src_shaders / frag_out).read_text(encoding="utf-8-sig")
+            (out / frag_out).write_text(ftxt, encoding="utf-8", newline="\n")
+            frag_path = f"vs-matt/{Path(frag_out).stem}"
+        else:
+            # passthrough fragment shader for perspective vertex shader
+            ftxt = "#pragma header\nvoid main() {\n\tgl_FragColor = flixel_texture2D(bitmap, openfl_TextureCoordv);\n}\n"
+            (out / f"{base}.frag").write_text(ftxt, encoding="utf-8", newline="\n")
+            frag_path = f"vs-matt/{base}"
+        meta[base] = {
+            "frag": frag_path,
+            "vert": f"vs-matt/{vert_file}",
+            "defaults": OrderedDict(),
+            "uniforms": shader_uniforms(ftxt, vtxt) | {"viewMatrix", "perspectiveMatrix", "zOffset", "vertexXOffset", "vertexYOffset", "vertexZOffset", "iTime"},
+            "hasTime": True,
+        }
+    print("[shaders] prepared", len(meta))
+    return meta
+
+
+def parse_modchart(song_key, shader_meta):
+    """Parse modchart.xml into (shader inits, camera assignments, tween events)."""
+    root = ET.parse(SRC / "data" / song_key / "modchart.xml").getroot()
+    inits = []
+    shaders_by_name = OrderedDict()
+    cam_shaders = {"game": [], "hud": [], "other": []}
+    for el in root.find("Init"):
+        a = el.attrib
+        typ = a.get("type")
+        if typ == "initShader":
+            name = a.get("name")
+            shaders_by_name[name] = {"name": name, "type": a.get("shader"), "props": OrderedDict()}
+        elif typ == "setCameraShader":
+            cam = a.get("camera", "game").lower()
+            nm = a.get("name")
+            if cam not in cam_shaders:
+                cam_shaders[cam] = []
+            if nm not in cam_shaders[cam]:
+                cam_shaders[cam].append(nm)
+        elif typ == "setShaderProperty":
+            nm = a.get("name")
+            if nm in shaders_by_name:
+                shaders_by_name[nm]["props"][a.get("property")] = float(a.get("value"))
+    events = []
+    ease_map = {"cubeOut": 0, "cubeIn": 1, "cubeInOut": 2, "expoOut": 3, "expoIn": 4, "linear": 5, "quartOut": 6, "quartIn": 7}
+    for el in root.find("Events"):
+        a = el.attrib
+        if a.get("type") != "tweenShaderProperty":
+            continue
+        events.append([
+            int(a.get("step", 0)), a.get("name"), a.get("property"),
+            float(a.get("startValue", 0)), float(a.get("value", 0)),
+            float(a.get("time", 0)), ease_map.get(a.get("ease", "cubeOut"), 0),
+        ])
+    events.sort(key=lambda e: e[0])
+    return list(shaders_by_name.values()), cam_shaders, events
+
+
+# ---------------------------------------------------------------------------
+# HScript: song scripts
+# ---------------------------------------------------------------------------
+HS_HEADER = """// Generated by tools/vs_matt_port/build_mod.py
+import StringTools;
+import flixel.FlxCamera;
+import flixel.FlxSprite;
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.text.FlxText;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import openfl.filters.ShaderFilter;
+import openfl.utils.Assets;
+import funkin.Conductor;
+import funkin.Paths;
+import funkin.modding.events.ScriptEvent;
+import funkin.modding.events.SongEventScriptEvent;
+import funkin.modding.events.SongTimeScriptEvent;
+import funkin.modding.events.UpdateScriptEvent;
+import funkin.modding.events.NoteScriptEvent;
+import funkin.play.PlayState;
+import funkin.play.song.Song;
+import funkin.play.stage.StageProp;
+import funkin.play.character.BaseCharacter;
+import funkin.play.character.AnimateAtlasCharacter;
+import funkin.play.character.SparrowCharacter;
+import funkin.play.character.BaseCharacter.CharacterType;
+import funkin.play.cutscene.VideoCutscene;
+import funkin.play.cutscene.CutsceneType;
+import funkin.data.character.CharacterDataParser;
+"""
+
+SHADER_RUNTIME = r"""
+  var shaders:Map<String, FlxRuntimeShader> = ["__none__" => null];
+  var activeTweens:Map<String, FlxTween> = ["__none__" => null];
+  var timeShaders:Array<String> = TIME_SHADERS;
+  var gameFilters:Array<ShaderFilter> = [];
+  var hudFilters:Array<ShaderFilter> = [];
+  var otherFilters:Array<ShaderFilter> = [];
+  var filtersReady:Bool = false;
+
+  function getCam(name:String):FlxCamera {
+    if (name == "hud") return PlayState.instance.camHUD;
+    if (name == "other") return PlayState.instance.camCutouts;
+    return PlayState.instance.camGame;
+  }
+
+  function getFilterList(name:String):Array<ShaderFilter> {
+    if (name == "hud") return hudFilters;
+    if (name == "other") return otherFilters;
+    return gameFilters;
+  }
+
+  function addShader(name:String, fragKey:String, ?vertFile:String, ?props:Array<Array<Dynamic>>):Void {
+    var fragText:String = Assets.getText(Paths.frag(fragKey));
+    var vertText:String = null;
+    if (vertFile != null && vertFile != "") {
+      vertText = Assets.getText(Paths.file("shaders/" + vertFile));
+    }
+    var sh:FlxRuntimeShader = new FlxRuntimeShader(fragText, vertText);
+    if (props != null) {
+      for (p in props) {
+        sh.setFloat(p[0], p[1]);
+      }
+    }
+    shaders.set(name, sh);
+    if (hasTimeShader(name)) {
+      timeShaders.push(name);
+    }
+  }
+
+  function hasTimeShader(name:String):Bool {
+    return TIME_SHADERS.indexOf(name) >= 0;
+  }
+
+  function attachCamera(name:String, shaderName:String):Void {
+    var camName:String = name;
+    if (shaderName == null) return;
+    var sh = shaders.get(shaderName);
+    if (sh == null) return;
+    if (filtersReady) {
+      // attach immediately after setup
+      var list = getFilterList(camName);
+      list.push(new ShaderFilter(sh));
+      getCam(camName).filters = list;
+      getCam(camName).filtersEnabled = true;
+    } else {
+      pendingAttach.push([camName, shaderName]);
+    }
+  }
+
+  var pendingAttach:Array<Array<String>> = [];
+
+  function finishShaderSetup():Void {
+    filtersReady = true;
+    for (a in pendingAttach) {
+      var list = getFilterList(a[0]);
+      var sh = shaders.get(a[1]);
+      if (sh != null) list.push(new ShaderFilter(sh));
+    }
+    gameFilters = gameFilters;
+    applyAllFilters();
+    pendingAttach = [];
+  }
+
+  function applyAllFilters():Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    ps.camGame.filters = gameFilters.length > 0 ? gameFilters : null;
+    ps.camHUD.filters = hudFilters.length > 0 ? hudFilters : null;
+    if (otherFilters.length > 0) ps.camCutouts.filters = otherFilters;
+    if (gameFilters.length > 0) ps.camGame.filtersEnabled = true;
+    if (hudFilters.length > 0) ps.camHUD.filtersEnabled = true;
+  }
+
+  function getEase(i:Int):Float->Float {
+    switch (i) {
+      case 0: return FlxEase.cubeOut;
+      case 1: return FlxEase.cubeIn;
+      case 2: return FlxEase.cubeInOut;
+      case 3: return FlxEase.expoOut;
+      case 4: return FlxEase.expoIn;
+      case 5: return FlxEase.linear;
+      case 6: return FlxEase.quartOut;
+      case 7: return FlxEase.quartIn;
+      default: return FlxEase.cubeOut;
+    }
+  }
+
+  function parseEaseName(n:String):Float->Float {
+    switch (n) {
+      case "cubeOut": return FlxEase.cubeOut;
+      case "cubeIn": return FlxEase.cubeIn;
+      case "cubeInOut": return FlxEase.cubeInOut;
+      case "expoOut": return FlxEase.expoOut;
+      case "expoIn": return FlxEase.expoIn;
+      case "expoInOut": return FlxEase.expoInOut;
+      case "linear": return FlxEase.linear;
+      case "quartOut": return FlxEase.quartOut;
+      case "quartIn": return FlxEase.quartIn;
+      case "sineOut": return FlxEase.sineOut;
+      case "sineInOut": return FlxEase.sineInOut;
+      case "backOut": return FlxEase.backOut;
+      case "bounceOut": return FlxEase.bounceOut;
+      case "smootherStepInOut": return FlxEase.smootherStepInOut;
+      default: return FlxEase.linear;
+    }
+  }
+
+  function triggerShaderEvent(ev:Array<Dynamic>):Void {
+    var name:String = ev[1];
+    var prop:String = ev[2];
+    var from:Float = ev[3];
+    var to:Float = ev[4];
+    var steps:Float = ev[5];
+    var easeIdx:Int = ev[6];
+    var sh = shaders.get(name);
+    if (sh == null) return;
+    var key:String = name + "." + prop;
+    var old = activeTweens.get(key);
+    if (old != null) {
+      old.cancel();
+      activeTweens.remove(key);
+    }
+    sh.setFloat(prop, from);
+    var dur:Float = steps * Conductor.instance.stepLengthMs / 1000.0;
+    if (dur <= 0.0001) {
+      sh.setFloat(prop, to);
+      return;
+    }
+    var tw = FlxTween.num(from, to, dur, {ease: getEase(easeIdx), onUpdate: function(t:FlxTween) {
+      sh.setFloat(prop, cast(t, flixel.tweens.NumTween).value);
+    }});
+    activeTweens.set(key, tw);
+  }
+
+  var mcIdx:Int = 0;
+
+  function processModchart():Void {
+    if (mcEvents.length == 0) return;
+    var step:Int = Conductor.instance.currentStep;
+    while (mcIdx < mcEvents.length && mcEvents[mcIdx][0] <= step) {
+      triggerShaderEvent(mcEvents[mcIdx]);
+      mcIdx++;
+    }
+  }
+
+  function updateShaderTime():Void {
+    if (timeShaders.length == 0) return;
+    var t:Float = Conductor.instance.songPosition / 1000.0;
+    for (name in timeShaders) {
+      var sh = shaders.get(name);
+      if (sh != null) sh.setFloat("iTime", t);
+    }
+  }
+"""
+
+
+def hs_val(v):
+    if isinstance(v, str):
+        return json.dumps(v, ensure_ascii=False)
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    return repr(float(v)) if isinstance(v, float) else str(v)
+
+
+def shader_setup_code(modchart_key, shader_meta):
+    """Return (has_time_list, setup_body_lines, mc_events)."""
+    if not modchart_key:
+        return [], [], []
+    shader_inits, cam_shaders, events = parse_modchart(modchart_key, shader_meta)
+    lines = []
+    time_names = []
+    for si in shader_inits:
+        name = si["name"]
+        st = shader_meta.get(si["type"])
+        if st is None:
+            print("  WARN unknown shader type", si["type"])
+            continue
+        # defaults from .txt, then init setShaderProperty overrides
+        props = OrderedDict()
+        for k, v in st["defaults"].items():
+            if k in st["uniforms"]:
+                props[k] = float(v)
+        for k, v in si["props"].items():
+            if k in st["uniforms"]:
+                props[k] = float(v)
+            else:
+                # still pass through; some shader names differ from txt names
+                props[k] = float(v)
+        if st["hasTime"] and "iTime" not in props:
+            props["iTime"] = 0.0
+            time_names.append(name)
+        if st["hasTime"] and name not in time_names:
+            time_names.append(name)
+        prop_str = ", ".join(f'["{k}", {hs_val(v)}]' for k, v in props.items())
+        vert = st["vert"] or ""
+        lines.append(f'    addShader("{name}", "{st["frag"]}", "{vert}", [{prop_str}]);')
+    for cam, names in cam_shaders.items():
+        for nm in names:
+            lines.append(f'    attachCamera("{cam}", "{nm}");')
+    lines.append("    finishShaderSetup();")
+    return time_names, lines, events
+
+
+def song_class_name(sid, variation="default"):
+    base = re.sub(r"[^A-Za-z0-9]", " ", sid).title().replace(" ", "")
+    if variation == "default":
+        return base + "Song"
+    vb = re.sub(r"[^A-Za-z0-9]", " ", variation).title().replace(" ", "")
+    return base + vb + "Song"
+
+
+def generate_song_scripts(shader_meta):
+    out = SCRIPTS / "songs"
+    out.mkdir(parents=True, exist_ok=True)
+    for spec in SONGS:
+        sid = spec["id"]
+        v = spec["default"]
+        cls = song_class_name(sid)
+        time_names, setup_lines, mc_events = shader_setup_code(v.get("modchart"), shader_meta)
+        has_modchart = bool(v.get("modchart"))
+        # load chart events for special handling
+        chart_events = []
+        folder = SRC / "data" / v["folder"]
+        chart_raw = load_json(folder / v["chart"])["song"]
+        chart_events = convert_events(chart_raw)
+        ev_names = sorted(set(e["e"] for e in chart_events))
+        event_code = generate_song_event_code(sid, ev_names)
+        cutscene_init = generate_cutscene_code(sid)
+        mc_base_code = SHADER_RUNTIME if has_modchart else ""
+        if has_modchart:
+            mc_base_code = mc_base_code.replace("TIME_SHADERS", "[" + ", ".join(f'"{n}"' for n in time_names) + "]")
+
+        body = []
+        body.append(HS_HEADER)
+        body.append(f"class {cls} extends Song")
+        body.append("{")
+        # fields
+        body.append("  var titleText:FlxText;")
+        body.append("  var subtitleText:FlxText;")
+        body.append("  var subDisplay:String = \"\";")
+        body.append("  var subSeparated:Array<String> = [];")
+        body.append("  var subInterval:Float = 0.1;")
+        body.append("  var subWaited:Float = 0.0;")
+        body.append("  var camMoveX:Float = 0.0;")
+        body.append("  var camMoveY:Float = 0.0;")
+        body.append("  var camFocusDad:Bool = false;")
+        body.append("  var flashSprite:FlxSprite;")
+        body.append("  var flashTween:FlxTween;")
+        body.append("  var extraSprite:FlxSprite;")
+        body.append(cutscene_init)
+        body.append("  var curDefaultZoom:Float = 1.0;")
+        body.append("  var initialized:Bool = false;")
+        if has_modchart:
+            body.append(mc_base_code)
+            body.append("  var mcEvents:Array<Array<Dynamic>> = [")
+            for ev in mc_events:
+                body.append("    " + json.dumps(ev) + ",")
+            body.append("  ];")
+        body.append("")
+        body.append("  public function new() {")
+        body.append(f'    super("{sid}");')
+        body.append("  }")
+        body.append("")
+        # onCreate
+        body.append("  override function onCreate(event:ScriptEvent):Void {")
+        body.append("    super.onCreate(event);")
+        body.append("    if (initialized) return;")
+        body.append("    initialized = true;")
+        body.append("    var ps = PlayState.instance;")
+        body.append("    curDefaultZoom = ps.currentCameraZoom;")
+        if has_modchart:
+            body.extend(setup_lines)
+        body.append("    setupTitle();")
+        body.append(cutscene_init_oncreate := generate_cutscene_oncreate(sid))
+        body.append("  }")
+        body.append("")
+        # onUpdate
+        body.append("  override function onUpdate(event:UpdateScriptEvent):Void {")
+        body.append("    super.onUpdate(event);")
+        if has_modchart:
+            body.append("    processModchart();")
+            body.append("    updateShaderTime();")
+        body.append("    updateTitle(event.elapsed);")
+        body.append("    updateSubtitle(event.elapsed);")
+        body.append(cutscene_update := generate_cutscene_update(sid))
+        body.append("  }")
+        body.append("")
+        # onStepHit
+        body.append("  override function onStepHit(event:SongTimeScriptEvent):Void {")
+        body.append("    super.onStepHit(event);")
+        if has_modchart:
+            body.append("    processModchart();")
+        body.append(cutscene_step := generate_cutscene_step(sid))
+        body.append("  }")
+        body.append("")
+        # onSongStart
+        body.append("  override function onSongStart(event:ScriptEvent):Void {")
+        body.append("    super.onSongStart(event);")
+        body.append(cutscene_songstart := generate_cutscene_songstart(sid))
+        body.append("  }")
+        body.append("")
+        # onSongEnd
+        body.append("  override function onSongEnd(event:ScriptEvent):Void {")
+        body.append("    super.onSongEnd(event);")
+        body.append(cutscene_songend := generate_cutscene_songend(sid))
+        body.append("  }")
+        body.append("")
+        # onSongEvent
+        body.append("  override function onSongEvent(scriptEvent:SongEventScriptEvent):Void {")
+        body.append("    super.onSongEvent(scriptEvent);")
+        body.append("    var data = scriptEvent.eventData;")
+        body.append("    var kind = data.eventKind;")
+        body.append("    var v:Array<Dynamic> = cast(data.value, Array<Dynamic>);")
+        body.append("    var v1:String = v != null && v.length > 0 ? Std.string(v[0]) : \"\";")
+        body.append("    var v2:String = v != null && v.length > 1 ? Std.string(v[1]) : \"\";")
+        body.append(event_code)
+        body.append(cutscene_events := generate_cutscene_events(sid))
+        body.append("    scriptEvent.cancelEvent();")
+        body.append("  }")
+        body.append("")
+        # helpers
+        body.append(HELPERS_HS)
+        if sid == "ruckus":
+            body.append(RUCKUS_EXTRA_HS)
+        if sid == "boxing-match":
+            body.append(BOXING_HUD_EXTRA_HS)
+        if sid == "boxing-match-wg":
+            body.append(BOXING_WG_EXTRA_HS)
+        body.append(cutscene_helpers := "")
+        body.append("}")
+        write_text(out / f"{sid}.hxc", "\n".join(body))
+
+        # Variation scripts (minimal, title only for legacy)
+        for var_id in spec.get("variations", {}):
+            vcls = song_class_name(sid, var_id)
+            vb = []
+            vb.append(HS_HEADER)
+            vb.append(f"class {vcls} extends Song")
+            vb.append("{")
+            vb.append("  var titleText:FlxText;")
+            vb.append("  var initialized:Bool = false;")
+            vb.append("  public function new() {")
+            vb.append(f'    super("{sid}", {{variation: "{var_id}"}});')
+            vb.append("  }")
+            vb.append("  override function onCreate(event:ScriptEvent):Void {")
+            vb.append("    super.onCreate(event);")
+            vb.append("    if (initialized) return;")
+            vb.append("    initialized = true;")
+            vb.append("    setupTitle();")
+            vb.append("  }")
+            vb.append("  override function onUpdate(event:UpdateScriptEvent):Void {")
+            vb.append("    super.onUpdate(event);")
+            vb.append("    updateTitle(event.elapsed);")
+            vb.append("  }")
+            vb.append(HELPERS_HS.replace("updateSubtitle(elapsed)", "updateSubtitle(elapsed)"))
+            vb.append("}")
+            write_text(out / f"{sid}-{var_id}.hxc", "\n".join(vb))
+        print(f"[script] {sid}.hxc events={len(chart_events)} mc={len(mc_events)}")
+
+
+def generate_song_event_code(sid, ev_names):
+    """Generate handling for chart events (common to all songs)."""
+    code = []
+    # common event handlers
+    code.append("""    if (kind == "Better Zoom") {
+      var parts:Array<String> = v1.split(",");
+      var vals:Array<String> = v2.split(",");
+      var easeName:String = parts.length > 1 ? StringTools.trim(parts[1]) : "linear";
+      var delta:Float = vals.length > 0 ? Std.parseFloat(StringTools.trim(vals[0])) : 0.0;
+      var dur:Float = vals.length > 1 ? Std.parseFloat(StringTools.trim(vals[1])) : 0.0;
+      var ps = PlayState.instance;
+      var from:Float = curDefaultZoom;
+      var to:Float = curDefaultZoom + delta;
+      curDefaultZoom = to;
+      if (dur <= 0.001) {
+        ps.currentCameraZoom = to;
+      } else {
+        FlxTween.num(from, to, dur, {ease: parseEaseName(easeName), onUpdate: function(t:FlxTween) {
+          ps.currentCameraZoom = cast(t, flixel.tweens.NumTween).value;
+        }});
+      }
+    } else if (kind == "Change Character") {
+      changeCharacter(v1, v2);
+    } else if (kind == "Play Animation") {
+      playCharacterAnim(v2, v1, true);
+    } else if (kind == "subtitle") {
+      handleSubtitle(v1, v2);
+    } else if (kind == "Flash Camera") {
+      var dur:Float = Std.parseFloat(v1);
+      if (Math.isNaN(dur) || dur <= 0) dur = 0.5;
+      doCameraFlash(dur);
+    } else if (kind == "FocusCamera") {
+      camFocusDad = v1 == "1";
+    }""")
+    return "\n".join(code)
+
+
+def generate_cutscene_code(sid):
+    init = """  var csStarted:Bool = false;
+  var csEnding:Bool = false;
+  var videoSprites:Array<Dynamic> = [];
+  var videoIndex:Int = 0;
+  var noteColorTargets:Array<Int> = [];"""
+    return init
+
+
+def generate_cutscene_oncreate(sid):
+    if sid == "boxing-match-wg":
+        return """    preloadMidVideo("BMWG_intro");
+    preloadMidVideo("BMWG_midcutscene");
+    setupBoxingWg();"""
+    return ""
+
+
+def generate_cutscene_update(sid):
+    if sid == "boxing-match-wg":
+        return """    cleanupMidVideo();
+    updateBoxingWg(event.elapsed);"""
+    if sid == "boxing-match":
+        return """    cleanupMidVideo();"""
+    return ""
+
+
+def generate_cutscene_step(sid):
+    if sid == "boxing-match":
+        return """    if (event.step == 1536) {
+      playMidVideo("BM_midcutscene");
+    }
+    updateBoxingHud(event.step);"""
+    if sid == "boxing-match-wg":
+        return """    stepBoxingWg(event.step);"""
+    return ""
+
+
+def generate_cutscene_songstart(sid):
+    if sid == "boxing-match-wg":
+        return """    setupBoxingWg();
+    playMidVideo("BMWG_intro");"""
+    return ""
+
+
+def generate_cutscene_songend(sid):
+    if sid == "target-practice-wg":
+        return """    if (!csEnding) {
+      csEnding = true;
+      event.cancelEvent();
+      PlayState.instance.camGame.visible = false;
+      PlayState.instance.isInCutscene = true;
+      VideoCutscene.play(Paths.videos("TPWG_endcutscene"), CutsceneType.ENDING);
+    }"""
+    return ""
+
+
+def generate_cutscene_events(sid):
+    return ""
+
+
+# Helper HScript code shared by song scripts
+HELPERS_HS = r"""
+  var midVideos:Map<String, Dynamic> = ["__none__" => null];
+  var activeVideos:Array<Dynamic> = [];
+  var pendingVideoCleanup:Bool = false;
+
+  function preloadMidVideo(name:String):Void {
+    // Videos are loaded on demand; nothing to preload explicitly.
+  }
+
+  function stopActiveVideos():Void {
+    var ps = PlayState.instance;
+    for (v in activeVideos) {
+      if (v != null) {
+        try { v.stop(); } catch (e:Dynamic) { }
+        try { if (ps != null) ps.remove(v); } catch (e:Dynamic) { }
+        try { v.destroy(); } catch (e:Dynamic) { }
+      }
+    }
+    activeVideos = [];
+    pendingVideoCleanup = false;
+  }
+
+  function cleanupMidVideo():Void {
+    if (!pendingVideoCleanup) return;
+    stopActiveVideos();
+  }
+
+  function playMidVideo(name:String, ?videoIdx:Int):Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    stopActiveVideos();
+    var path:String = Paths.videos(name);
+    if (!Assets.exists(path)) return;
+    var vid:Dynamic = null;
+    try {
+      vid = Type.createInstance(Type.resolveClass("funkin.graphics.video.FunkinVideoSprite"), [0, 0]);
+    } catch (e:Dynamic) {
+      return;
+    }
+    if (vid == null) return;
+    vid.cameras = [ps.camCutscene];
+    vid.zIndex = 500;
+    try {
+      vid.bitmap.onFormatSetup.add(function():Void {
+        if (vid.bitmap != null && vid.bitmap.bitmapData != null) {
+          var sc:Float = Math.min(FlxG.width / vid.bitmap.bitmapData.width, FlxG.height / vid.bitmap.bitmapData.height);
+          vid.setGraphicSize(vid.bitmap.bitmapData.width * sc, vid.bitmap.bitmapData.height * sc);
+          vid.updateHitbox();
+          vid.screenCenter();
+        }
+      });
+    } catch (e:Dynamic) { }
+    ps.add(vid);
+    ps.refresh();
+    try {
+      vid.bitmap.onEndReached.add(function():Void {
+        pendingVideoCleanup = true;
+      });
+      vid.bitmap.onEncounteredError.add(function(msg:String):Void {
+        pendingVideoCleanup = true;
+      });
+    } catch (e:Dynamic) { }
+    var opts:Array<String> = [":sub-language=none", ":audio-language=English"];
+    if (vid.load(path, opts) && vid.play()) {
+      activeVideos.push(vid);
+    } else {
+      try { vid.destroy(); } catch (e:Dynamic) { }
+      ps.remove(vid);
+    }
+  }
+  function setupTitle():Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    var songDisplay:String = songName;
+    var composerName:String = songArtist;
+    var charterName:String = charter;
+    titleText = new FlxText(-500, 214, 1280, songDisplay + "\nComposer: " + composerName + "\nCharter: " + charterName, 30);
+    titleText.setFormat(Paths.font("vcr.ttf"), 30, 0xFFFFFFFF, "left");
+    titleText.cameras = [ps.camHUD];
+    titleText.scrollFactor.set(0, 0);
+    titleText.zIndex = 1000;
+    ps.add(titleText);
+    subtitleText = new FlxText(0, 500, 1280, "", 27);
+    subtitleText.setFormat(Paths.font("vcr.ttf"), 27, 0xFFFFFFFF, "center");
+    subtitleText.cameras = [ps.camHUD];
+    subtitleText.scrollFactor.set(0, 0);
+    subtitleText.zIndex = 1000;
+    subtitleText.visible = false;
+    ps.add(subtitleText);
+  }
+
+  var titleTweened:Bool = false;
+  var titleTimer:Float = -1.0;
+
+  function updateTitle(elapsed:Float):Void {
+    if (titleText == null) return;
+    if (!titleTweened && Conductor.instance.songPosition > 0) {
+      titleTweened = true;
+      FlxTween.tween(titleText, {x: 30}, 0.7, {ease: FlxEase.sineOut});
+      titleTimer = 6.0;
+    }
+    if (titleTimer > 0) {
+      titleTimer -= elapsed;
+      if (titleTimer <= 0) {
+        FlxTween.tween(titleText, {x: -600}, 1.0, {ease: FlxEase.cubicIn});
+      }
+    }
+  }
+
+  function updateSubtitle(elapsed:Float):Void {
+    if (subtitleText == null) return;
+    if (subDisplay != "" && subSeparated.length == 0) {
+      subWaited = 0;
+    }
+    subWaited += elapsed;
+    while (subWaited > subInterval && subSeparated.length > 0) {
+      subDisplay += subSeparated.shift();
+      subWaited -= subInterval;
+    }
+    subtitleText.visible = subDisplay != "";
+    subtitleText.text = subDisplay;
+  }
+
+  function handleSubtitle(v1:String, v2:String):Void {
+    var parts:Array<String> = v1.split(",");
+    var cps:Float = parts.length > 0 ? Std.parseFloat(StringTools.trim(parts[0])) : 0.0;
+    var mode:String = parts.length > 1 ? StringTools.trim(parts[1]) : "replace";
+    if (mode == "remove" || mode == "replace") {
+      subDisplay = "";
+      subSeparated = [];
+    }
+    if (mode == "remove") return;
+    subInterval = cps > 0 ? 1.0 / cps : 0.1;
+    if (mode == "addNext") {
+      subSeparated.push("\n");
+    }
+    if (cps <= 0) {
+      while (subSeparated.length > 0) subDisplay += subSeparated.shift();
+      subDisplay += v2;
+    } else {
+      for (i in 0...v2.length) {
+        subSeparated.push(v2.substr(i, 1));
+      }
+    }
+  }
+
+  function doCameraFlash(duration:Float):Void {
+    var ps = PlayState.instance;
+    if (flashSprite != null) {
+      ps.remove(flashSprite);
+      flashSprite.destroy();
+    }
+    if (flashTween != null) flashTween.cancel();
+    flashSprite = new FlxSprite(0, 0);
+    flashSprite.makeGraphic(1280, 720, 0xFFFFFFFF);
+    flashSprite.scrollFactor.set(0, 0);
+    flashSprite.cameras = [ps.camGame];
+    flashSprite.zIndex = 900;
+    flashSprite.alpha = 1.0;
+    ps.add(flashSprite);
+    flashTween = FlxTween.tween(flashSprite, {alpha: 0.0}, duration, {ease: FlxEase.linear, onComplete: function(t:FlxTween) {
+      if (flashSprite != null) {
+        ps.remove(flashSprite);
+        flashSprite.destroy();
+        flashSprite = null;
+      }
+    }});
+  }
+
+  function makeCharacter(id:String):BaseCharacter {
+    // fetchCharacter() creates the right subclass and dispatches the CREATE event
+    // (which loads the atlas/sparrow frames); constructing characters directly leaves them empty.
+    return CharacterDataParser.fetchCharacter(id);
+  }
+
+  function changeCharacter(target:String, charId:String):Void {
+    var ps = PlayState.instance;
+    if (ps == null || ps.currentStage == null) return;
+    var stage = ps.currentStage;
+    if (charId == null || charId == "") return;
+    var charType:CharacterType = CharacterType.OTHER;
+    var oldChar:BaseCharacter = null;
+    if (target == "dad" || target == "opponent") {
+      charType = CharacterType.DAD;
+      oldChar = stage.getDad(true);
+    } else if (target == "bf" || target == "boyfriend" || target == "player") {
+      charType = CharacterType.BF;
+      oldChar = stage.getBoyfriend(true);
+    } else if (target == "gf" || target == "girlfriend") {
+      charType = CharacterType.GF;
+      oldChar = stage.getGirlfriend(true);
+    }
+    if (oldChar != null) {
+      oldChar.kill();
+    }
+    var newChar = makeCharacter(charId);
+    if (newChar == null) { trace("[PORT] changeCharacter FAILED " + charId); return; }
+    stage.addCharacter(newChar, charType);
+    stage.refresh();
+    trace("[PORT] changeCharacter " + target + " -> " + charId + " current=" + newChar.getCurrentAnimation());
+  }
+
+  function playCharacterAnim(target:String, anim:String, force:Bool = true):Void {
+    var ps = PlayState.instance;
+    if (ps == null || ps.currentStage == null) return;
+    var c:BaseCharacter = null;
+    if (target == "dad" || target == "opponent") c = ps.currentStage.getDad();
+    else if (target == "bf" || target == "boyfriend" || target == "player") c = ps.currentStage.getBoyfriend();
+    else if (target == "gf" || target == "girlfriend") c = ps.currentStage.getGirlfriend();
+    if (c != null) {
+      c.playAnimation(anim, force, false);
+      trace("[PORT] playCharacterAnim " + target + " " + anim + " current=" + c.getCurrentAnimation());
+    } else trace("[PORT] playCharacterAnim NO CHARACTER " + target);
+  }
+"""
+
+RUCKUS_EXTRA_HS = r"""
+"""  # default event handlers already cover Change Character + Play Animation
+
+BOXING_WG_EXTRA_HS = r"""
+  var whiteBg:FlxSprite;
+  var missNameTxt:FlxText;
+  var missTxt:FlxText;
+  var wgMissCount:Int = 0;
+  var wgInitialized:Bool = false;
+  var splashMatt:FlxSprite;
+  var splashBf:FlxSprite;
+
+  function setupBoxingWg():Void {
+    var ps = PlayState.instance;
+    if (ps == null || wgInitialized) return;
+    if (ps.healthBar == null) return;
+    wgInitialized = true;
+    if (ps.healthBar != null) ps.healthBar.visible = false;
+    if (ps.scoreText != null) ps.scoreText.visible = false;
+    if (ps.iconP1 != null) ps.iconP1.visible = false;
+    if (ps.iconP2 != null) ps.iconP2.visible = false;
+    // white flash background over the HUD
+    whiteBg = new FlxSprite(0, 0);
+    whiteBg.makeGraphic(1280, 720, 0xFFFFFFFF);
+    whiteBg.scrollFactor.set(0, 0);
+    whiteBg.cameras = [ps.camHUD];
+    whiteBg.zIndex = 800;
+    whiteBg.alpha = 0.0;
+    ps.add(whiteBg);
+    // hidden miss counter texts for the final results
+    missNameTxt = new FlxText(0, 310, 1280, "Misses", 32);
+    missNameTxt.setFormat(Paths.font("vcr.ttf"), 32, 0xFFFFFFFF, "center");
+    missNameTxt.cameras = [ps.camHUD];
+    missNameTxt.scrollFactor.set(0, 0);
+    missNameTxt.alpha = 0.0;
+    missNameTxt.zIndex = 900;
+    ps.add(missNameTxt);
+    missTxt = new FlxText(0, 380, 1280, "0", 36);
+    missTxt.setFormat(Paths.font("vcr.ttf"), 36, 0xFFFFFFFF, "center");
+    missTxt.cameras = [ps.camHUD];
+    missTxt.scrollFactor.set(0, 0);
+    missTxt.alpha = 0.0;
+    missTxt.zIndex = 900;
+    ps.add(missTxt);
+    // Impact splashes shown at step 544 (screen-space overlay over the HUD camera).
+    try {
+      var spFrames = Paths.getSparrowAtlas("eclipsewg_/impact");
+      splashMatt = new FlxSprite(0, 0);
+      splashMatt.frames = spFrames;
+      splashMatt.animation.addByPrefix("Matt", "Matt Drop Effect  instance ", 12, false);
+      splashMatt.animation.addByPrefix("BF", "BF Drop Effect instance ", 12, false);
+      splashMatt.scale.set(2.5, 2.5);
+      splashMatt.updateHitbox();
+      splashMatt.screenCenter();
+      splashMatt.scrollFactor.set(0, 0);
+      splashMatt.cameras = [ps.camHUD];
+      splashMatt.zIndex = 700;
+      splashMatt.visible = false;
+      ps.add(splashMatt);
+      splashBf = new FlxSprite(0, 0);
+      splashBf.frames = spFrames;
+      splashBf.animation.addByPrefix("Matt", "Matt Drop Effect  instance ", 12, false);
+      splashBf.animation.addByPrefix("BF", "BF Drop Effect instance ", 12, false);
+      splashBf.scale.set(2.5, 2.5);
+      splashBf.updateHitbox();
+      splashBf.screenCenter();
+      splashBf.scrollFactor.set(0, 0);
+      splashBf.cameras = [ps.camHUD];
+      splashBf.zIndex = 700;
+      splashBf.visible = false;
+      ps.add(splashBf);
+    } catch (e:Dynamic) { }
+  }
+
+  function beginFinalPhaseStage():Void {
+    var ps = PlayState.instance;
+    if (ps == null || ps.currentStage == null) return;
+    var stage = ps.currentStage;
+    for (nm in ["spaceE", "sunF", "earthF", "astF"])
+    {
+      var p = stage.getNamedProp(nm);
+      if (p != null) p.alpha = 1.0;
+    }
+    for (nm in ["space", "wiikz", "bluematt", "moon"])
+    {
+      var p = stage.getNamedProp(nm);
+      if (p != null) p.alpha = 0.001;
+    }
+    changeCharacter("dad", "wgmatt-final");
+    changeCharacter("bf", "wgbf-final");
+    // The eclipsewg stage script detects the wgmatt-final swap on its next update and
+    // enables the final-phase object motion (showFinalObjects + updateFinalPhase).
+    // Replicate the Psych final-phase layout: screenCenter(dad) - (370, 100) with
+    // scrollFactor (0, 0.5), and screenCenter(bf) + (0, 350) with scrollFactor (0, 0.3).
+    var cam = ps.camGame;
+    ps.resetCamera(true, true, true);
+    var zoom:Float = cam.zoom;
+    if (zoom <= 0.01) zoom = 0.6;
+    var followX:Float = ps.cameraFollowPoint.x;
+    var followY:Float = ps.cameraFollowPoint.y;
+    var scrollX:Float = followX - FlxG.width * 0.5;
+    var scrollY:Float = followY - FlxG.height * 0.5;
+    var dad = stage.getDad();
+    if (dad != null) {
+      dad.scrollFactor.set(0, 0.5);
+      dad.x = scrollX * 0.0 + (FlxG.width * 0.5) - 370.0 / zoom - dad.width * 0.5;
+      dad.y = scrollY * 0.5 + (FlxG.height * 0.5) - 100.0 / zoom - dad.height * 0.5;
+    }
+    var bf = stage.getBoyfriend();
+    if (bf != null) {
+      bf.scrollFactor.set(0, 0.3);
+      bf.x = (FlxG.width * 0.5) - bf.width * 0.5;
+      bf.y = scrollY * 0.3 + (FlxG.height * 0.5) + 350.0 / zoom - bf.height * 0.5;
+    }
+  }
+
+  function endFlyStage():Void {
+    var ps = PlayState.instance;
+    if (ps == null || ps.currentStage == null) return;
+    var stage = ps.currentStage;
+    var spaceE = stage.getNamedProp("spaceE");
+    if (spaceE != null) spaceE.alpha = 0.001;
+    for (nm in ["space", "wiikz", "bluematt", "moon"])
+    {
+      var p = stage.getNamedProp(nm);
+      if (p != null) p.alpha = 1.0;
+    }
+    changeCharacter("dad", "wgmatt2");
+    changeCharacter("bf", "wgbf");
+    // Undo the flying-phase x shifts (dad +750 / bf -750) for the new characters.
+    var nd = stage.getDad();
+    if (nd != null) nd.x -= 750;
+    var nb = stage.getBoyfriend();
+    if (nb != null) nb.x += 750;
+  }
+
+  function endFly():Void {
+    endFlyStage();
+  }
+
+  function beginFinalPhase():Void {
+    beginFinalPhaseStage();
+  }
+
+  override function onNoteMiss(event:NoteScriptEvent):Void {
+    super.onNoteMiss(event);
+    wgMissCount++;
+  }
+
+  function updateBoxingWg(elapsed:Float):Void {
+    if (missTxt != null && missTxt.alpha > 0) {
+      missTxt.text = Std.string(wgMissCount);
+    }
+  }
+
+  function stepBoxingWg(step:Int):Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    if (step == 287) {
+      doCameraFlash(0.5);
+    } else if (step == 2816) {
+      doCameraFlash(0.5);
+    }
+    if (step == 288) {
+      if (ps.healthBar != null) ps.healthBar.visible = true;
+      if (ps.iconP1 != null) ps.iconP1.visible = true;
+      if (ps.iconP2 != null) ps.iconP2.visible = true;
+    } else if (step == 512) {
+      if (whiteBg != null) FlxTween.tween(whiteBg, {alpha: 1.0}, 1.2, {ease: FlxEase.cubeIn});
+    } else if (step == 528) {
+      if (whiteBg != null) FlxTween.tween(whiteBg, {alpha: 0.0}, 1.2, {ease: FlxEase.linear});
+      if (splashMatt != null) splashMatt.visible = false;
+      if (splashBf != null) splashBf.visible = false;
+      endFlyStage();
+      ps.currentCameraZoom = 0.4;
+      var dad0 = ps.currentStage.getDad();
+      if (dad0 != null) dad0.visible = false;
+      var bf0 = ps.currentStage.getBoyfriend();
+      if (bf0 != null) bf0.visible = false;
+    } else if (step == 544) {
+      var dad1 = ps.currentStage.getDad();
+      if (dad1 != null) dad1.visible = true;
+      var bf1 = ps.currentStage.getBoyfriend();
+      if (bf1 != null) bf1.visible = true;
+      if (splashMatt != null) {
+        splashMatt.visible = true;
+        splashMatt.animation.play("Matt", true);
+      }
+      if (splashBf != null) {
+        splashBf.visible = true;
+        splashBf.animation.play("BF", true);
+      }
+      ps.currentCameraZoom = 0.6;
+    } else if (step == 2784) {
+      playMidVideo("BMWG_midcutscene", 1);
+      if (ps.healthBar != null) ps.healthBar.visible = false;
+      if (ps.iconP1 != null) ps.iconP1.visible = false;
+      if (ps.iconP2 != null) ps.iconP2.visible = false;
+    } else if (step == 2816) {
+      if (ps.healthBar != null) ps.healthBar.visible = true;
+      if (ps.iconP1 != null) ps.iconP1.visible = true;
+      if (ps.iconP2 != null) ps.iconP2.visible = true;
+      beginFinalPhaseStage();
+    } else if (step == 6144) {
+      // Port of script.lua curStep == 6144: with zero misses show "Good Job!",
+      // otherwise fade in "Misses" + the miss counter.
+      if (wgMissCount == 0) {
+        if (missNameTxt != null) {
+          missNameTxt.text = "Good Job!";
+          FlxTween.tween(missNameTxt, {alpha: 1.0}, 2.0, {ease: FlxEase.cubeOut});
+        }
+      } else {
+        if (missNameTxt != null) FlxTween.tween(missNameTxt, {alpha: 1.0}, 2.0, {ease: FlxEase.cubeOut});
+        if (missTxt != null) {
+          missTxt.text = Std.string(wgMissCount);
+          FlxTween.tween(missTxt, {alpha: 1.0}, 2.0, {ease: FlxEase.cubeOut});
+        }
+      }
+    }
+  }
+"""
+
+BOXING_HUD_EXTRA_HS = r"""
+  var hudFadeInit:Bool = false;
+  function updateBoxingHud(step:Int):Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    if (!hudFadeInit) {
+      hudFadeInit = true;
+      ps.camHUD.alpha = 1;
+    }
+    var beat:Int = Std.int(step / 4);
+    if (beat == 385) {
+      ps.camHUD.alpha = 0;
+    } else if (beat == 450) {
+      FlxTween.num(0, 1, 1.0, {ease: FlxEase.quadOut}, function(v:Float) { ps.camHUD.alpha = v; });
+    }
+  }
+"""
+
+
+def generate_stage_scripts():
+    out = SCRIPTS / "stages"
+    out.mkdir(parents=True, exist_ok=True)
+    # arenanew
+    write_text(out / "arenanew.hxc", ARENANEW_STAGE_HS)
+    write_text(out / "arenawg.hxc", ARENAWG_STAGE_HS)
+    ecl_hs = ECLIPSEWG_STAGE_HS.replace("__FINAL_DATA__", json.dumps(FINAL_OBJECT_DATA))
+    write_text(out / "eclipsewg.hxc", ecl_hs)
+    print("[scripts] stage scripts written")
+
+
+ARENANEW_STAGE_HS = r"""// Crowd bop behavior for arenanew
+import funkin.modding.events.SongTimeScriptEvent;
+import funkin.play.PlayState;
+import funkin.play.stage.Stage;
+import funkin.play.stage.StageProp;
+
+class ArenaNewStage extends Stage
+{
+  public function new()
+  {
+    super("arenanew");
+  }
+
+  override function onBeatHit(event:SongTimeScriptEvent):Void
+  {
+    super.onBeatHit(event);
+    if (event.beat % 2 == 0)
+    {
+      playCrowds();
+    }
+  }
+
+  function playCrowds():Void
+  {
+    for (i in 1...7)
+    {
+      var p = getNamedProp("crowd" + i);
+      if (p != null && p.animation != null)
+      {
+        p.animation.play("crowd " + i, true);
+      }
+    }
+  }
+}
+"""
+
+ARENAWG_STAGE_HS = r"""// Particle + background behavior for arenawg
+import flixel.FlxSprite;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import funkin.Paths;
+import funkin.modding.events.SongTimeScriptEvent;
+import funkin.modding.events.UpdateScriptEvent;
+import funkin.play.PlayState;
+import funkin.play.stage.Stage;
+import funkin.play.stage.StageProp;
+import openfl.utils.Assets;
+
+class ArenaWgStage extends Stage
+{
+  var particles:Array<FlxSprite> = [];
+  var counter:Int = 300;
+  var lifetime:Float = 3.0;
+  var updateTime:Float = 0.01;
+  var time:Float = 0.0;
+  var currentParticle:Int = 0;
+  var rng:Dynamic = null;
+
+  public function new()
+  {
+    super("arenawg");
+  }
+
+  override function buildStage():Void
+  {
+    super.buildStage();
+    var ps = PlayState.instance;
+    // center moon horizontally (source: screenCenter('moon', 'x'))
+    var moon = getNamedProp("moon");
+    if (moon != null)
+    {
+      moon.x = (1280 - moon.width) / 2.0;
+    }
+    // particles (the original uses 300 tiny bouncing black rectangles)
+    if (ps != null && ps.songName == "Target Practice WG")
+    {
+      for (i in 0...counter)
+      {
+        var s = new FlxSprite(-3000, -3000);
+        s.loadGraphic(Paths.image("near"));
+        s.color = 0xFF000000;
+        s.visible = false;
+        s.zIndex = 30;
+        addProp(s, "p" + i);
+        particles.push(s);
+      }
+      refresh();
+    }
+  }
+
+  override function onUpdate(event:UpdateScriptEvent):Void
+  {
+    super.onUpdate(event);
+    if (particles.length == 0) return;
+    time += event.elapsed;
+    if (time > updateTime)
+    {
+      time -= updateTime;
+      currentParticle++;
+      if (currentParticle >= counter) currentParticle = 0;
+      var s = particles[currentParticle];
+      if (s == null) return;
+      var r1:Int = Math.floor(Math.random() * 901) + 100;
+      var r2:Int = Math.floor(Math.random() * 401) + 600;
+      var r3:Int = Math.floor(Math.random() * 2301) - 700;
+      s.visible = true;
+      s.setScale(r1 / 100.0);
+      s.updateHitbox();
+      s.y = r2;
+      s.x = r3;
+      s.velocity.y = -300.0 - r1 / 4.0;
+      s.acceleration.y = 120.0;
+      s.scrollFactor.set(0.3 + r1 / 1500.0, 1.0);
+      FlxTween.tween(s.scale, {x: 0.0, y: 0.0}, lifetime, {ease: FlxEase.bounceOut});
+    }
+  }
+}
+"""
+
+ECLIPSEWG_STAGE_HS = r"""// Eclipse WG stage: dynamic particles, perspective characters and final phase.
+import flixel.FlxSprite;
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import openfl.utils.Assets;
+import funkin.Paths;
+import funkin.Conductor;
+import funkin.modding.events.SongTimeScriptEvent;
+import funkin.modding.events.UpdateScriptEvent;
+import funkin.play.PlayState;
+import funkin.play.character.BaseCharacter;
+import funkin.play.stage.Stage;
+import funkin.play.stage.StageProp;
+
+class EclipseWgStage extends Stage
+{
+  var flying:Bool = true;
+  var finalPhase:Bool = false;
+  var iTime:Float = 0.0;
+  var sinVal:Float = 0.0;
+  var finalTime:Float = 0.0;
+  var finalObjs:Array<Dynamic> = [];
+  var baseProps:Array<Dynamic> = [];
+  var perspShader:FlxRuntimeShader;
+
+  public function new()
+  {
+    super("eclipsewg");
+  }
+
+  var finalData:Array<Dynamic> = __FINAL_DATA__;
+
+  override function buildStage():Void
+  {
+    super.buildStage();
+    // Collect the final-phase objects (they start at alpha 0.001 and are revealed at step 2816).
+    for (d in finalData)
+    {
+      var p = getNamedProp(d[0]);
+      if (p != null) finalObjs.push(p);
+    }
+  }
+
+  override function onUpdate(event:UpdateScriptEvent):Void
+  {
+    super.onUpdate(event);
+    iTime += event.elapsed;
+    sinVal += event.elapsed * 1.5;
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    var wiikz = getNamedProp("wiikz");
+    if (wiikz != null) wiikz.y += Math.cos(sinVal) * -0.3;
+    var bluematt = getNamedProp("bluematt");
+    if (bluematt != null)
+    {
+      bluematt.x += Math.sin(sinVal) * 0.1;
+      bluematt.y += Math.cos(sinVal) * 0.5;
+    }
+    // Fallback trigger: the song script swaps dad to wgmatt-final when the final phase starts.
+    if (!finalPhase)
+    {
+      var curDad = ps.currentStage != null ? ps.currentStage.getDad() : null;
+      if (curDad != null && curDad.characterId == "wgmatt-final")
+      {
+        beginFinalPhase();
+      }
+    }
+    if (finalPhase)
+    {
+      updateFinalPhase(event.elapsed);
+    }
+  }
+
+  function endFly():Void
+  {
+    flying = false;
+    var ps = PlayState.instance;
+    var spaceE = getNamedProp("spaceE");
+    if (spaceE != null) spaceE.alpha = 0.001;
+    for (nm in ["space", "wiikz", "bluematt", "moon"])
+    {
+      var p = getNamedProp(nm);
+      if (p != null) p.alpha = 1.0;
+    }
+  }
+
+  function showFinalObjects():Void
+  {
+    for (p in finalObjs) p.alpha = 1.0;
+  }
+
+  function beginFinalPhase():Void
+  {
+    finalPhase = true;
+    var ps = PlayState.instance;
+    for (nm in ["spaceE", "sunF", "earthF", "astF"])
+    {
+      var p = getNamedProp(nm);
+      if (p != null) p.alpha = 1.0;
+    }
+    for (nm in ["space", "wiikz", "bluematt", "moon"])
+    {
+      var p = getNamedProp(nm);
+      if (p != null) p.alpha = 0.001;
+    }
+    for (p in finalObjs) p.alpha = 1.0;
+  }
+
+  function updateFinalPhase(elapsed:Float):Void
+  {
+    // Faithful port of eclipsewg.lua updateFinalPhase():
+    //   time += elapsed * 1800; wrap at 2560 * objectGroups;
+    //   pos = obj.x - 100 + 2560 * obj.group - time, wrapped below -2560 * (objectGroups - 1);
+    //   y = obj.y - 100 + sin(songPos + i) * 20.
+    finalTime += elapsed * 1800.0;
+    var total:Float = 2560.0 * 8.0;
+    if (finalTime > total) finalTime -= total;
+    var songPos:Float = Conductor.instance.songPosition * 0.001;
+    var idx:Int = 0;
+    for (d in finalData)
+    {
+      idx++;
+      var p = getNamedProp(d[0]);
+      if (p == null) continue;
+      var grp:Float = d[1];
+      var bx:Float = d[2];
+      var by:Float = d[3];
+      var pos:Float = bx - 100.0 + 2560.0 * grp - finalTime;
+      if (pos < -2560.0 * 7.0) pos += total;
+      p.x = pos;
+      p.y = by - 100.0 + Math.sin(songPos + idx) * 20.0;
+    }
+  }
+}
+"""
+
+
+def main():
+    if MOD.exists():
+        shutil.rmtree(MOD)
+    PRE.mkdir(parents=True, exist_ok=True)
+    write_json(MOD / "_polymod_meta.json", OrderedDict([
+        ("title", "VS Matt 4K (v-slice port)"),
+        ("description", "Port of Wii Funkin' VS Matt 4K: Ruckus, Target Practice, Sporting, Boxing Match and White Gloves."),
+        ("contributors", []),
+        ("api_version", "0.8.6"),
+        ("mod_version", "1.0.0"),
+        ("license", "MIT"),
+    ]))
+    build_songs()
+    copy_videos()
+    char_info = convert_characters()
+    build_stages(char_info)
+    build_levels()
+    shader_meta = prepare_shaders()
+    # custom note kind used by boxing-match-wg
+    write_text(SCRIPTS / "notekinds" / "noanim.hxc", """import funkin.play.notes.notekind.NoteKind;
+
+class NoAnimationNoteKind extends NoteKind
+{
+  public function new()
+  {
+    super("no-animation", "No Animation (VS Matt)", null, null, true, "");
+  }
+}
+""")
+    generate_song_scripts(shader_meta)
+    generate_stage_scripts()
+    print("Done ->", MOD)
+
+
+if __name__ == "__main__":
+    main()
