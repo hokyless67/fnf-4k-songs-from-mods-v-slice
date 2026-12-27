@@ -55,19 +55,42 @@
 3. Запустите игру. В списке модов должен появиться «VS Matt 4K (v-slice port)».
    Песни доступны в Freeplay, уровни — в Story Menu.
 
-## Установка на iPhone (цель — iPhone 17 Pro, iOS 27, через Sideloadly)
+## Установка на iPhone (iPhone 17 Pro, через Sideloadly)
 
-Готового IPA в этом окружении собрать нельзя: v-slice собирает iOS-билд
-только через macOS + Xcode. Мод поставляется как Polymod-пакет, совместимый с
-любой сборкой FNF v0.8.6:
+### Сборка unsigned IPA через GitHub Actions
 
-- **Если у вас уже есть установленный/собранный FNF v0.8.6 IPA:**
-  распакуйте IPA, положите папку `vs-matt-4k` в `Payload/Funkin.app/mods/`
-  (или в песочницу приложения, если сборка читает `Documents/mods`), соберите
-  IPA обратно и установите через Sideloadly.
-- **Если есть доступ к Mac с Xcode:** соберите v-slice под iOS из исходников
-  FNF v0.8.6, добавив `mods/vs-matt-4k` в бандл ресурсов (или в песочницу
-  `Documents`), затем установите IPA через Sideloadly.
+В репозитории есть workflow `.github/workflows/build-ios.yml`
+(`Build iOS (unsigned IPA)`):
+
+1. На GitHub откройте **Actions → Build iOS (unsigned IPA) → Run workflow**
+   (ветка `main`). При необходимости можно задать `build-defines`, обычно поле
+   остаётся пустым.
+2. После завершения сборки скачайте артефакт `FNF-VCM-iOS-unsigned` — внутри
+   лежит готовый `FNF-VCM-iOS-unsigned.ipa`.
+3. Установите IPA через Sideloadly; подпись для вашего Apple ID делает сам
+   Sideloadly.
+
+Workflow собирает release-сборку v-slice под iOS (`lime build ios -release
+-nosign`) на `macos-15` с Xcode, Haxe 4.3.7 и зависимостями из `hmm.json`.
+Каталоги `assets` и `art` не хранятся в этом форке как submodule-gitlink,
+поэтому workflow клонирует публичные репозитории FunkinCrew на закреплённых
+коммитах (`Funkin.assets` — `724eba9d`, `Funkin.art` — `429ab72`). В конце
+сборка проверяет `CFBundleIdentifier` (`dev.hokyless.vcm`), чтобы не получить
+IPA с чужим bundle id.
+
+В IPA попадает **сама игра FNF VCM без мода**: папка `mods/` исключена из git.
+После установки:
+
+1. Запустите FNF VCM один раз, чтобы игра создала каталог `mods`.
+2. Через Finder / Apple Devices (File Sharing) или «Файлы» скопируйте папку
+   `vs-matt-4k` из `dist/vs-matt-4k.zip` в `FNF VCM/Documents/mods/`.
+   На iOS v-slice рабочая папка — это `Documents` приложения (`Main.hx`), поэтому
+   мод должен лежать в `Documents/mods/vs-matt-4k`, а не в `Funkin.app/mods/`.
+3. Перезапустите игру — мод появится в списке модов.
+
+Альтернатива для локальной сборки: на Mac с Xcode можно собрать v-slice под
+iOS из этих же исходников и установить IPA через Sideloadly; для unsigned IPA
+достаточно `haxelib run lime build ios -release -nosign`.
 
 Чтобы модовая сборка **не перезаписала официальный FNF** из App Store, в
 `project.hxp` уже изменены метаданные iOS-приложения:
@@ -190,8 +213,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\vs_matt_port\run_matri
   `BM_midcutscene` — на `camCutscene` поверх HUD (zIndex 400/500). Чёрная
   подложка на том же слое скрывает сцену в полях, если соотношение сторон
   видео не совпадает с экраном.
-- Для установки на iOS нужна сборка FNF v0.8.6 под iOS (macOS + Xcode);
-  локально проверялась Windows debug-сборка.
+- Для установки на iOS используется GitHub Actions workflow
+  `.github/workflows/build-ios.yml` (unsigned IPA, `dev.hokyless.vcm`); локально
+  проверялась только Windows debug-сборка, iOS-сборка в этом окружении не
+  запускалась.
 - Готовый архив мода для переноса на другое устройство:
   `dist/vs-matt-4k.zip` (создаётся из `mods/vs-matt-4k`; папка `mods/` и
   `dist/` исключены из git).

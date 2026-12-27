@@ -1,0 +1,117 @@
+# Builds an unsigned iOS IPA of FNF VCM (vanilla Friday Night Funkin' v0.8.6, v-slice).
+# Install the resulting IPA with Sideloadly; Sideloadly signs it for the device.
+#
+# The fork does not track the upstream `assets` and `art` gitlinks, so both
+# repositories are fetched here at the exact commits expected by this source.
+
+name: Build iOS (unsigned IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build-defines:
+        description: "Extra Haxe defines passed to Lime (optional, e.g. -DGITHUB_BUILD)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPECTED_BUNDLE_ID: dev.hokyless.vcm
+  FUNKIN_ASSETS_URL: https://github.com/FunkinCrew/Funkin.assets.git
+  FUNKIN_ASSETS_REV: 724eba9de9e76761d9cefd52169926bc51c760a5
+  FUNKIN_ART_URL: https://github.com/FunkinCrew/Funkin.art.git
+  FUNKIN_ART_REV: 429ab728b19272dca834c83d97b1646455b22579
+  BUILD_DEFINES: ${{ github.event.inputs.build-defines }}
+
+jobs:
+  build-ios:
+    name: Build unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Fetch pinned Funkin assets and art
+        run: |
+          set -euo pipefail
+
+          fetch_repo() {
+            local dir="$1" url="$2" rev="$3"
+            rm -rf "$dir"
+            git init -q "$dir"
+            git -C "$dir" remote add origin "$url"
+            git -C "$dir" fetch --depth 1 origin "$rev"
+            git -C "$dir" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            test "$(git -C "$dir" rev-parse HEAD)" = "$rev"
+          }
+
+          fetch_repo assets "$FUNKIN_ASSETS_URL" "$FUNKIN_ASSETS_REV"
+          fetch_repo art "$FUNKIN_ART_URL" "$FUNKIN_ART_REV"
+
+      - name: Show Xcode and SDK versions
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -E 'iphoneos|iphonesimulator' || true
+
+      - name: Setup Haxe, Haxelibs and HXCPP
+        uses: ./.github/actions/setup-haxe
+        with:
+          targets: ios
+          gh-token: ${{ github.token }}
+
+      - name: Build HXCPP tool
+        run: |
+          (cd .haxelib/hxcpp/git/tools/hxcpp && haxe compile.hxml)
+
+      - name: Build iOS (unsigned)
+        timeout-minutes: 180
+        run: |
+          set -euo pipefail
+          haxelib run lime build ios -release -nosign -v $BUILD_DEFINES
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+
+          APP_PATH="$(find export/release/ios -type d -name '*.app' -print -quit)"
+          if [ -z "$APP_PATH" ]; then
+            echo "No .app bundle found under export/release/ios" >&2
+            find export/release/ios -maxdepth 4 -type d -print || true
+            exit 1
+          fi
+          echo "App bundle: $APP_PATH"
+
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")"
+          echo "Bundle ID: $BUNDLE_ID"
+          if [ "$BUNDLE_ID" != "$EXPECTED_BUNDLE_ID" ]; then
+            echo "Unexpected bundle ID: $BUNDLE_ID (expected $EXPECTED_BUNDLE_ID)" >&2
+            exit 1
+          fi
+
+          rm -rf dist/ios
+          mkdir -p dist/ios/Payload
+          cp -R "$APP_PATH" "dist/ios/Payload/$(basename "$APP_PATH")"
+          (cd dist/ios && zip -qry FNF-VCM-iOS-unsigned.ipa Payload)
+          ls -lh dist/ios/FNF-VCM-iOS-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: FNF-VCM-iOS-unsigned
+          path: dist/ios/FNF-VCM-iOS-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
