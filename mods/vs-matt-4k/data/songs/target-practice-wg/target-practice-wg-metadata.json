@@ -1,0 +1,43 @@
+{
+  "version": "2.2.4",
+  "songName": "Target Practice WG",
+  "artist": "TheOnlyVolume",
+  "charter": "RhysRJJ",
+  "offsets": {},
+  "playData": {
+    "difficulties": [
+      "white-gloves"
+    ],
+    "characters": {
+      "player": "wgbf",
+      "girlfriend": "wggf",
+      "opponent": "wgmatt2",
+      "altInstrumentals": [],
+      "opponentVocals": [],
+      "playerVocals": []
+    },
+    "stage": "arenawg",
+    "noteStyle": "funkin",
+    "ratings": {
+      "white-gloves": 8
+    },
+    "album": null,
+    "previewStart": 0,
+    "previewEnd": 0.2
+  },
+  "generatedBy": "VS Matt 4K v-slice port",
+  "timeFormat": "ms",
+  "timeChanges": [
+    {
+      "t": 0,
+      "b": 0,
+      "bpm": 264,
+      "bt": [
+        4,
+        4,
+        4,
+        4
+      ]
+    }
+  ]
+}

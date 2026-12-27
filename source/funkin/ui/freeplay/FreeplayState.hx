@@ -2400,9 +2400,9 @@ class FreeplayState extends MusicBeatSubState
     var songDifficulties:Array<String> = daSong?.data.listDifficulties(null, characterVariations) ?? Constants.DEFAULT_DIFFICULTY_LIST;
 
     var currentDifficultyIndex:Int = difficultiesAvailable.indexOf(currentDifficulty);
-    var prevDifficultyIndex:Int = currentDifficultyIndex;
-
     if (currentDifficultyIndex == -1) currentDifficultyIndex = difficultiesAvailable.indexOf(Constants.DEFAULT_DIFFICULTY);
+    if (currentDifficultyIndex == -1) currentDifficultyIndex = 0;
+    var prevDifficultyIndex:Int = currentDifficultyIndex;
 
     currentDifficultyIndex += change;
 

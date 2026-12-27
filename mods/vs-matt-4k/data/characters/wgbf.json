@@ -1,0 +1,115 @@
+{
+  "version": "1.0.2",
+  "name": "wgbf",
+  "renderType": "sparrow",
+  "assetPath": "characters/WGBF",
+  "scale": 1,
+  "healthIcon": {
+    "id": "wgbf"
+  },
+  "flipX": true,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    194.5,
+    14.5
+  ],
+  "singTime": 6.1,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "i",
+      "offsets": [
+        0,
+        0
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "l",
+      "offsets": [
+        77,
+        -10
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "d",
+      "offsets": [
+        34,
+        -70
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "u",
+      "offsets": [
+        -20,
+        40
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "r",
+      "offsets": [
+        -3,
+        -13
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFTmiss",
+      "prefix": "missl",
+      "offsets": [
+        74,
+        -11
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHTmiss",
+      "prefix": "missr",
+      "offsets": [
+        -5,
+        -22
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUPmiss",
+      "prefix": "missu",
+      "offsets": [
+        3,
+        56
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWNmiss",
+      "prefix": "missd",
+      "offsets": [
+        31,
+        -92
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

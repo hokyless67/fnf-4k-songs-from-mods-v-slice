@@ -1,0 +1,69 @@
+{
+  "version": "1.0.2",
+  "name": "wgbf-final-dead",
+  "renderType": "animateatlas",
+  "assetPath": "characters/wgbf-final",
+  "scale": 1,
+  "healthIcon": {
+    "id": "wgbf"
+  },
+  "flipX": true,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    -31.3017,
+    -830.7332
+  ],
+  "singTime": 6.1,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "BF/deathStart",
+      "animType": "symbol",
+      "offsets": [
+        606,
+        651
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "firstDeath",
+      "prefix": "BF/deathStart",
+      "animType": "symbol",
+      "offsets": [
+        606,
+        651
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "deathConfirm",
+      "prefix": "BF/deathConfirm",
+      "animType": "symbol",
+      "offsets": [
+        518.4,
+        717.884
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "deathLoop",
+      "prefix": "BF/deathLoop",
+      "animType": "symbol",
+      "offsets": [
+        517.4,
+        626.25
+      ],
+      "looped": true,
+      "frameRate": 24
+    }
+  ]
+}

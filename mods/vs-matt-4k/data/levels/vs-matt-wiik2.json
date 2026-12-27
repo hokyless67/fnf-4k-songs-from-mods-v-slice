@@ -1,0 +1,15 @@
+{
+  "version": "1.0.2",
+  "name": "Wii Funkin' Wiik 2",
+  "capsule": {
+    "name": "WIIK 2"
+  },
+  "titleAsset": "storymenu/titles/wiik2",
+  "props": [],
+  "visible": true,
+  "songs": [
+    "sporting",
+    "boxing-match"
+  ],
+  "background": "#9271FD"
+}

@@ -1,0 +1,155 @@
+{
+  "version": "1.0.2",
+  "name": "boxing_bf",
+  "renderType": "sparrow",
+  "assetPath": "characters/boxing_bf",
+  "scale": 1,
+  "healthIcon": {
+    "id": "bf"
+  },
+  "flipX": true,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    -13.5,
+    -14
+  ],
+  "singTime": 4,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "BF idle dance",
+      "offsets": [
+        -5,
+        0
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "BF NOTE LEFT0",
+      "offsets": [
+        99,
+        -6
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "BF NOTE DOWN0",
+      "offsets": [
+        -32,
+        -37
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "BF NOTE UP0",
+      "offsets": [
+        -44,
+        150
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "BF NOTE RIGHT0",
+      "offsets": [
+        -70,
+        -6
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFTmiss",
+      "prefix": "BF NOTE LEFT MISS",
+      "offsets": [
+        88,
+        -1
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWNmiss",
+      "prefix": "BF NOTE DOWN MISS",
+      "offsets": [
+        -37,
+        11
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUPmiss",
+      "prefix": "BF NOTE UP MISS",
+      "offsets": [
+        -56,
+        152
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHTmiss",
+      "prefix": "BF NOTE RIGHT MISS",
+      "offsets": [
+        -21,
+        -1
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "pre-attack",
+      "prefix": "bf pre attack",
+      "offsets": [
+        -51,
+        -8
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "dodge",
+      "prefix": "bf dodge",
+      "offsets": [
+        -50,
+        -7
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "attack",
+      "prefix": "bf attack",
+      "offsets": [
+        256,
+        -4
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "hurt",
+      "prefix": "boyfriend hit",
+      "offsets": [
+        -26,
+        28
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

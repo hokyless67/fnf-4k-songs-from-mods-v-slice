@@ -1,0 +1,91 @@
+{
+  "version": "1.0.2",
+  "name": "wgmatt-final",
+  "renderType": "animateatlas",
+  "assetPath": "characters/wgmatt-final",
+  "scale": 0.7,
+  "healthIcon": {
+    "id": "wgmatt"
+  },
+  "flipX": false,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    -34.7983,
+    -302.1875
+  ],
+  "singTime": 6.1,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "i",
+      "animType": "symbol",
+      "offsets": [
+        -327.7042,
+        546.8786
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "l",
+      "animType": "symbol",
+      "offsets": [
+        -49.3643,
+        448.5429
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "u",
+      "animType": "symbol",
+      "offsets": [
+        -256.2642,
+        592.0429
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "r",
+      "animType": "symbol",
+      "offsets": [
+        -337.35,
+        465.2817
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "d",
+      "animType": "symbol",
+      "offsets": [
+        -185.9916,
+        305.6308
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "cough",
+      "prefix": "lipsync",
+      "animType": "symbol",
+      "offsets": [
+        -156.7643,
+        545.0929
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

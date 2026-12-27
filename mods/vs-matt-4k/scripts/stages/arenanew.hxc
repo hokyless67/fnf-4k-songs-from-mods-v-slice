@@ -1,0 +1,34 @@
+// Crowd bop behavior for arenanew
+import funkin.modding.events.SongTimeScriptEvent;
+import funkin.play.PlayState;
+import funkin.play.stage.Stage;
+import funkin.play.stage.StageProp;
+
+class ArenaNewStage extends Stage
+{
+  public function new()
+  {
+    super("arenanew");
+  }
+
+  override function onBeatHit(event:SongTimeScriptEvent):Void
+  {
+    super.onBeatHit(event);
+    if (event.beat % 2 == 0)
+    {
+      playCrowds();
+    }
+  }
+
+  function playCrowds():Void
+  {
+    for (i in 1...7)
+    {
+      var p = getNamedProp("crowd" + i);
+      if (p != null && p.animation != null)
+      {
+        p.animation.play("crowd " + i, true);
+      }
+    }
+  }
+}

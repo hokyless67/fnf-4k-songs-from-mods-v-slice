@@ -28,19 +28,11 @@ class LevelRegistry extends BaseRegistry<Level, LevelData, LevelEntryParams> imp
    */
   public function listBaseGameEntryIds():Array<String>
   {
-    // This MUST be hard-coded (overriding the auto-generated method)
-    // because the auto-generated method spits out values in alphabetical order.
+    // Baked VS Matt 4K level order. Vanilla levels were removed from the assets overlay.
     return [
-      'tutorial',
-      'week1',
-      'week2',
-      'week3',
-      'week4',
-      'week5',
-      'week6',
-      'week7',
-      'weekend1',
-      'sserafim'
+      'vs-matt-wiik1',
+      'vs-matt-wiik2',
+      'vs-matt-wg'
     ];
   }
 

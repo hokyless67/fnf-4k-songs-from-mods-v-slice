@@ -1,0 +1,44 @@
+{
+  "version": "2.2.4",
+  "songName": "Boxing Match Legacy",
+  "artist": "TheOnlyVolume, Rareblin",
+  "charter": "RhysRJJ",
+  "offsets": {},
+  "playData": {
+    "difficulties": [
+      "legacy"
+    ],
+    "characters": {
+      "player": "boxing_bf",
+      "girlfriend": "sportsgf",
+      "opponent": "boxingmatt",
+      "instrumental": "legacy",
+      "altInstrumentals": [],
+      "opponentVocals": [],
+      "playerVocals": []
+    },
+    "stage": "boxingnightnew",
+    "noteStyle": "funkin",
+    "ratings": {
+      "legacy": 9
+    },
+    "album": null,
+    "previewStart": 0,
+    "previewEnd": 0.2
+  },
+  "generatedBy": "VS Matt 4K v-slice port",
+  "timeFormat": "ms",
+  "timeChanges": [
+    {
+      "t": 0,
+      "b": 0,
+      "bpm": 339,
+      "bt": [
+        4,
+        4,
+        4,
+        4
+      ]
+    }
+  ]
+}

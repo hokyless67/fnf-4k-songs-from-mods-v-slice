@@ -1,0 +1,215 @@
+{
+  "version": "1.0.2",
+  "name": "sportsbf",
+  "renderType": "sparrow",
+  "assetPath": "characters/sportsbf",
+  "scale": 1,
+  "healthIcon": {
+    "id": "bf"
+  },
+  "flipX": true,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    -2,
+    10
+  ],
+  "singTime": 4,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "BF idle dance",
+      "offsets": [
+        -5,
+        0
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "BF NOTE LEFT0",
+      "offsets": [
+        34,
+        -7
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "BF NOTE DOWN0",
+      "offsets": [
+        3,
+        -38
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "BF NOTE UP0",
+      "offsets": [
+        -16,
+        57
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "BF NOTE RIGHT0",
+      "offsets": [
+        -23,
+        -7
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFTmiss",
+      "prefix": "BF NOTE LEFT MISS",
+      "offsets": [
+        37,
+        19
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWNmiss",
+      "prefix": "BF NOTE DOWN MISS",
+      "offsets": [
+        15,
+        -9
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUPmiss",
+      "prefix": "BF NOTE UP MISS",
+      "offsets": [
+        -20,
+        41
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHTmiss",
+      "prefix": "BF NOTE RIGHT MISS",
+      "offsets": [
+        -22,
+        -4
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "hey",
+      "prefix": "BF HEY",
+      "offsets": [
+        -3,
+        5
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT-alt",
+      "prefix": "altL",
+      "offsets": [
+        11,
+        -8
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT-alt",
+      "prefix": "altR",
+      "offsets": [
+        -31,
+        -7
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP-alt",
+      "prefix": "altU",
+      "offsets": [
+        -21,
+        38
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN-alt",
+      "prefix": "altD",
+      "offsets": [
+        -19,
+        -49
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "no",
+      "prefix": "7",
+      "offsets": [
+        -8,
+        0
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFTmiss-alt",
+      "prefix": "missl",
+      "offsets": [
+        30,
+        -9
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHTmiss-alt",
+      "prefix": "missr",
+      "offsets": [
+        -40,
+        -6
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWNmiss-alt",
+      "prefix": "missd",
+      "offsets": [
+        -15,
+        -45
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUPmiss-alt",
+      "prefix": "missu",
+      "offsets": [
+        -51,
+        43
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

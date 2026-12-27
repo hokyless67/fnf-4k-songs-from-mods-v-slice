@@ -1,0 +1,76 @@
+{
+  "version": "2.2.4",
+  "songName": "Boxing Match WG",
+  "artist": "TheOnlyVolume",
+  "charter": "RhysRJJ",
+  "offsets": {},
+  "playData": {
+    "difficulties": [
+      "white-gloves"
+    ],
+    "characters": {
+      "player": "wgbf-fly",
+      "girlfriend": "wggf",
+      "opponent": "wgmatt-fly",
+      "altInstrumentals": [],
+      "opponentVocals": [],
+      "playerVocals": []
+    },
+    "stage": "eclipsewg",
+    "noteStyle": "funkin",
+    "ratings": {
+      "white-gloves": 9
+    },
+    "album": null,
+    "previewStart": 0,
+    "previewEnd": 0.2
+  },
+  "generatedBy": "VS Matt 4K v-slice port",
+  "timeFormat": "ms",
+  "timeChanges": [
+    {
+      "t": 0,
+      "b": 0,
+      "bpm": 200,
+      "bt": [
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "t": 136800,
+      "b": 456.0,
+      "bpm": 140,
+      "bt": [
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "t": 213039.3822,
+      "b": 633.8919,
+      "bpm": 185,
+      "bt": [
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "t": 235579.9228,
+      "b": 703.3919,
+      "bpm": 370,
+      "bt": [
+        4,
+        4,
+        4,
+        4
+      ]
+    }
+  ]
+}

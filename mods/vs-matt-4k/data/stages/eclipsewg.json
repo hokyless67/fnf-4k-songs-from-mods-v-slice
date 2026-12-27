@@ -1,0 +1,2173 @@
+{
+  "version": "1.0.2",
+  "name": "Eclipse WG",
+  "cameraZoom": 0.6,
+  "directory": "",
+  "characters": {
+    "bf": {
+      "zIndex": 300,
+      "scale": 1,
+      "position": [
+        2286,
+        2393
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ]
+    },
+    "dad": {
+      "zIndex": 200,
+      "scale": 1,
+      "position": [
+        2820.25,
+        1937.5
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ]
+    },
+    "gf": {
+      "zIndex": 100,
+      "scale": 1,
+      "position": [
+        2175.5,
+        1848
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ]
+    }
+  },
+  "props": [
+    {
+      "zIndex": 5,
+      "danceEvery": 0,
+      "position": [
+        -1300,
+        -750
+      ],
+      "scale": 2,
+      "name": "spaceE",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.03,
+        0.03
+      ],
+      "assetPath": "eclipsewg_/spaceCombinedEmpty",
+      "animations": []
+    },
+    {
+      "zIndex": 6,
+      "danceEvery": 0,
+      "position": [
+        -1900,
+        -1350
+      ],
+      "scale": 3,
+      "name": "space",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.1,
+        0.1
+      ],
+      "assetPath": "eclipsewg_/spaceCombined",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 8,
+      "danceEvery": 0,
+      "position": [
+        -1022,
+        1023
+      ],
+      "scale": 2,
+      "name": "wiikz",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.6,
+        1
+      ],
+      "assetPath": "eclipsewg_/wiikz",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 9,
+      "danceEvery": 0,
+      "position": [
+        3379,
+        1074
+      ],
+      "scale": 2,
+      "name": "bluematt",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.6,
+        1
+      ],
+      "assetPath": "eclipsewg_/bluematt",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 12,
+      "danceEvery": 0,
+      "position": [
+        444,
+        1826
+      ],
+      "scale": 2,
+      "name": "moon",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        1,
+        1
+      ],
+      "assetPath": "eclipsewg_/moon",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 4,
+      "danceEvery": 0,
+      "position": [
+        100,
+        -250
+      ],
+      "scale": 1,
+      "name": "sunF",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.02,
+        0.02
+      ],
+      "assetPath": "eclipsewg_/final/Sun",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 4,
+      "danceEvery": 0,
+      "position": [
+        -500,
+        400
+      ],
+      "scale": 1,
+      "name": "earthF",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.02,
+        0.02
+      ],
+      "assetPath": "eclipsewg_/final/Earth",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 4,
+      "danceEvery": 0,
+      "position": [
+        -500,
+        500
+      ],
+      "scale": 1,
+      "name": "astF",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.05,
+        0.05
+      ],
+      "assetPath": "eclipsewg_/final/Asteroids",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        -1965,
+        33
+      ],
+      "scale": 1,
+      "name": "Bat",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Bat",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        -2442,
+        507
+      ],
+      "scale": 1,
+      "name": "Beach Ball",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Beach Ball",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        -457,
+        546
+      ],
+      "scale": 1,
+      "name": "glove1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/glove1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        -993,
+        283
+      ],
+      "scale": 1,
+      "name": "MetalFrame",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/MetalFrame",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        -1103,
+        64
+      ],
+      "scale": 1,
+      "name": "Paddle",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Paddle",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        -513,
+        336
+      ],
+      "scale": 1,
+      "name": "Racket",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Racket",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        -798,
+        -9
+      ],
+      "scale": 1,
+      "name": "WiiStage1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/WiiStage1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        -1450,
+        473
+      ],
+      "scale": 1,
+      "name": "WiiStage2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/WiiStage2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        -1747,
+        121
+      ],
+      "scale": 1,
+      "name": "WiiStage3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/WiiStage3",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        -2507,
+        39
+      ],
+      "scale": 1,
+      "name": "WiiStage4",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/WiiStage4",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        -2231,
+        635
+      ],
+      "scale": 1,
+      "name": "WiiStage5",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/WiiStage5",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        -1700,
+        467
+      ],
+      "scale": 1,
+      "name": "WiiStage6",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/WiiStage6",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        186,
+        16
+      ],
+      "scale": 1,
+      "name": "spotlight2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/spotlight2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        1962,
+        584
+      ],
+      "scale": 1,
+      "name": "spotlight1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/spotlight1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        526,
+        264
+      ],
+      "scale": 1,
+      "name": "rope5",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/rope5",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        522,
+        25
+      ],
+      "scale": 1,
+      "name": "rope3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/rope3",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        1262,
+        705
+      ],
+      "scale": 1,
+      "name": "rope2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/rope2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        1630,
+        577
+      ],
+      "scale": 1,
+      "name": "rope1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/rope1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        48,
+        344
+      ],
+      "scale": 1,
+      "name": "MetalFrame2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/MetalFrame2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        2180,
+        69
+      ],
+      "scale": 1,
+      "name": "glove3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/glove3",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        1039,
+        7
+      ],
+      "scale": 1,
+      "name": "glove2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/glove2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        1354,
+        43
+      ],
+      "scale": 1,
+      "name": "cornerpost2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/cornerpost2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        341,
+        298
+      ],
+      "scale": 1,
+      "name": "cornerpost1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/cornerpost1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        2620,
+        624
+      ],
+      "scale": 1,
+      "name": "tworocks2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/tworocks2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        4436,
+        264
+      ],
+      "scale": 1,
+      "name": "tworocks1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/tworocks1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        3485,
+        481
+      ],
+      "scale": 1,
+      "name": "sword2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/sword2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        4215,
+        30
+      ],
+      "scale": 1,
+      "name": "sword1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/sword1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        4588,
+        64
+      ],
+      "scale": 1,
+      "name": "rock8",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/rock8",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        3395,
+        788
+      ],
+      "scale": 1,
+      "name": "rock7",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/rock7",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        3194,
+        650
+      ],
+      "scale": 1,
+      "name": "rock6",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/rock6",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        2595,
+        239
+      ],
+      "scale": 1,
+      "name": "rock5",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/rock5",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        2632,
+        16
+      ],
+      "scale": 1,
+      "name": "rock4",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/rock4",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        3519,
+        261
+      ],
+      "scale": 1,
+      "name": "rock3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/rock3",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        3782,
+        55
+      ],
+      "scale": 1,
+      "name": "rock2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/rock2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        4636,
+        716
+      ],
+      "scale": 1,
+      "name": "rock1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/rock1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        3788,
+        395
+      ],
+      "scale": 1,
+      "name": "platform2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/platform2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        2791,
+        105
+      ],
+      "scale": 1,
+      "name": "platform1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/platform1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        6459,
+        278
+      ],
+      "scale": 1,
+      "name": "Wiimote",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Wiimote",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        6596,
+        370
+      ],
+      "scale": 1,
+      "name": "Wii",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Wii",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        5453,
+        658
+      ],
+      "scale": 1,
+      "name": "trophy3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/trophy3",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        5240,
+        439
+      ],
+      "scale": 1,
+      "name": "trophy2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/trophy2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        5506,
+        340
+      ],
+      "scale": 1,
+      "name": "trophy1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/trophy1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        5731,
+        438
+      ],
+      "scale": 1,
+      "name": "Shelf",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Shelf",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        6470,
+        644
+      ],
+      "scale": 1,
+      "name": "poster1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/poster1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        6115,
+        130
+      ],
+      "scale": 1,
+      "name": "pencils",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/pencils",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        6682,
+        -13
+      ],
+      "scale": 1,
+      "name": "palmtree",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/palmtree",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        5746,
+        27
+      ],
+      "scale": 1,
+      "name": "nikkuhat",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/nikkuhat",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        5896,
+        221
+      ],
+      "scale": 1,
+      "name": "MattPlush",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/MattPlush",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        6394,
+        7
+      ],
+      "scale": 1,
+      "name": "knife",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/knife",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        5201,
+        -24
+      ],
+      "scale": 1,
+      "name": "Hoop",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Hoop",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        6215,
+        307
+      ],
+      "scale": 1,
+      "name": "Basketball",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Basketball",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        8658,
+        32
+      ],
+      "scale": 1,
+      "name": "YourOpinion",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/YourOpinion",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        8507,
+        605
+      ],
+      "scale": 1,
+      "name": "WiiZapper",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/WiiZapper",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        9084,
+        199
+      ],
+      "scale": 1,
+      "name": "WiiU",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/WiiU",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        8297,
+        149
+      ],
+      "scale": 1,
+      "name": "WiiKnife",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/WiiKnife",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        8580,
+        437
+      ],
+      "scale": 1,
+      "name": "VirtualBoy",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/VirtualBoy",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        8955,
+        580
+      ],
+      "scale": 1,
+      "name": "TV",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/TV",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        9359,
+        -9
+      ],
+      "scale": 1,
+      "name": "Streetlamp",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Streetlamp",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        7830,
+        50
+      ],
+      "scale": 1,
+      "name": "PunchingBag",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/PunchingBag",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        9473,
+        321
+      ],
+      "scale": 1,
+      "name": "Nunchuck",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Nunchuck",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        8832,
+        354
+      ],
+      "scale": 1,
+      "name": "NoSmoking",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/NoSmoking",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        8225,
+        356
+      ],
+      "scale": 1,
+      "name": "Fluffing",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Fluffing",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        8011,
+        666
+      ],
+      "scale": 1,
+      "name": "ExitSign",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/ExitSign",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        9351,
+        502
+      ],
+      "scale": 1,
+      "name": "Box",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Box",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        11283,
+        130
+      ],
+      "scale": 1,
+      "name": "WiiPost",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/WiiPost",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        11764,
+        673
+      ],
+      "scale": 1,
+      "name": "WiimoteIcon",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/WiimoteIcon",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        12065,
+        369
+      ],
+      "scale": 1,
+      "name": "WhistleIcon",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/WhistleIcon",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        10653,
+        173
+      ],
+      "scale": 1,
+      "name": "Swapnote2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Swapnote2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        10352,
+        438
+      ],
+      "scale": 1,
+      "name": "Swapnote1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Swapnote1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        10818,
+        645
+      ],
+      "scale": 1,
+      "name": "Pen",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Pen",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        12210,
+        234
+      ],
+      "scale": 1,
+      "name": "MiisacreGun",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/MiisacreGun",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        11721,
+        155
+      ],
+      "scale": 1,
+      "name": "MiiFloor2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/MiiFloor2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        11819,
+        473
+      ],
+      "scale": 1,
+      "name": "MiiFloor1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/MiiFloor1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        11604,
+        551
+      ],
+      "scale": 1,
+      "name": "Internet",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Internet",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        12268,
+        470
+      ],
+      "scale": 1,
+      "name": "Hededlol",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Hededlol",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        11489,
+        413
+      ],
+      "scale": 1,
+      "name": "FriendList",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/FriendList",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        11173,
+        492
+      ],
+      "scale": 1,
+      "name": "FNFIcon",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/FNFIcon",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        10444,
+        213
+      ],
+      "scale": 1,
+      "name": "Eraser",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Eraser",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        10741,
+        438
+      ],
+      "scale": 1,
+      "name": "Color",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/Color",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        13613,
+        377
+      ],
+      "scale": 1,
+      "name": "smashsword",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/smashsword",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        14205,
+        520
+      ],
+      "scale": 1,
+      "name": "smashrock",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/smashrock",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        13864,
+        549
+      ],
+      "scale": 1,
+      "name": "smashgun",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/smashgun",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        13517,
+        639
+      ],
+      "scale": 1,
+      "name": "smashbrawl",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/smashbrawl",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        13664,
+        59
+      ],
+      "scale": 1,
+      "name": "smashbanner",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/smashbanner",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        14202,
+        738
+      ],
+      "scale": 1,
+      "name": "pebble",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/pebble",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        13250,
+        163
+      ],
+      "scale": 1,
+      "name": "glass3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/glass3",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        13090,
+        62
+      ],
+      "scale": 1,
+      "name": "glass2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/glass2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        12834,
+        333
+      ],
+      "scale": 1,
+      "name": "glass1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/glass1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        14627,
+        410
+      ],
+      "scale": 1,
+      "name": "eteledcorner",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/eteledcorner",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        14345,
+        124
+      ],
+      "scale": 1,
+      "name": "cube3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/cube3",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        14631,
+        504
+      ],
+      "scale": 1,
+      "name": "cube2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/cube2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        14473,
+        683
+      ],
+      "scale": 1,
+      "name": "cube1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/cube1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        12961,
+        622
+      ],
+      "scale": 1,
+      "name": "balanceboard",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/balanceboard",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        14541,
+        73
+      ],
+      "scale": 1,
+      "name": "axe",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/axe",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        16863,
+        783
+      ],
+      "scale": 1,
+      "name": "rope4",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/rope4",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        17461,
+        364
+      ],
+      "scale": 1,
+      "name": "foulrock",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/foulrock",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        17154,
+        23
+      ],
+      "scale": 1,
+      "name": "foulground2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/foulground2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        16961,
+        378
+      ],
+      "scale": 1,
+      "name": "foulground1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/foulground1",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        15571,
+        11
+      ],
+      "scale": 1,
+      "name": "destinyground",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/destinyground",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        16026,
+        -3
+      ],
+      "scale": 1,
+      "name": "destinycorner",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/destinycorner",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        15391,
+        274
+      ],
+      "scale": 1,
+      "name": "cornerpost3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/cornerpost3",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        16222,
+        220
+      ],
+      "scale": 1,
+      "name": "bluerock3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/bluerock3",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        16313,
+        664
+      ],
+      "scale": 1,
+      "name": "bluerock2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/bluerock2",
+      "alpha": 0.001,
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        15616,
+        736
+      ],
+      "scale": 1,
+      "name": "bluerock1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.2,
+        0.2
+      ],
+      "assetPath": "eclipsewg_/final/objects/bluerock1",
+      "alpha": 0.001,
+      "animations": []
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+// Particle + background behavior for arenawg
+import flixel.FlxSprite;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import funkin.Paths;
+import funkin.modding.events.SongTimeScriptEvent;
+import funkin.modding.events.UpdateScriptEvent;
+import funkin.play.PlayState;
+import funkin.play.stage.Stage;
+import funkin.play.stage.StageProp;
+import openfl.utils.Assets;
+
+class ArenaWgStage extends Stage
+{
+  var particles:Array<FlxSprite> = [];
+  var counter:Int = 300;
+  var lifetime:Float = 3.0;
+  var updateTime:Float = 0.01;
+  var time:Float = 0.0;
+  var currentParticle:Int = 0;
+  var rng:Dynamic = null;
+
+  public function new()
+  {
+    super("arenawg");
+  }
+
+  override function buildStage():Void
+  {
+    super.buildStage();
+    var ps = PlayState.instance;
+    // center moon horizontally (source: screenCenter('moon', 'x'))
+    var moon = getNamedProp("moon");
+    if (moon != null)
+    {
+      moon.x = (1280 - moon.width) / 2.0;
+    }
+    // particles (the original uses 300 tiny bouncing black rectangles)
+    if (ps != null && ps.songName == "Target Practice WG")
+    {
+      for (i in 0...counter)
+      {
+        var s = new FlxSprite(-3000, -3000);
+        s.loadGraphic(Paths.image("near"));
+        s.color = 0xFF000000;
+        s.visible = false;
+        s.zIndex = 30;
+        addProp(s, "p" + i);
+        particles.push(s);
+      }
+      refresh();
+    }
+  }
+
+  override function onUpdate(event:UpdateScriptEvent):Void
+  {
+    super.onUpdate(event);
+    if (particles.length == 0) return;
+    time += event.elapsed;
+    if (time > updateTime)
+    {
+      time -= updateTime;
+      currentParticle++;
+      if (currentParticle >= counter) currentParticle = 0;
+      var s = particles[currentParticle];
+      if (s == null) return;
+      var r1:Int = Math.floor(Math.random() * 901) + 100;
+      var r2:Int = Math.floor(Math.random() * 401) + 600;
+      var r3:Int = Math.floor(Math.random() * 2301) - 700;
+      s.visible = true;
+      s.setScale(r1 / 100.0);
+      s.updateHitbox();
+      s.y = r2;
+      s.x = r3;
+      s.velocity.y = -300.0 - r1 / 4.0;
+      s.acceleration.y = 120.0;
+      s.scrollFactor.set(0.3 + r1 / 1500.0, 1.0);
+      FlxTween.tween(s.scale, {x: 0.0, y: 0.0}, lifetime, {ease: FlxEase.bounceOut});
+    }
+  }
+}

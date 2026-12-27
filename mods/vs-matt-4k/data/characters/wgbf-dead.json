@@ -1,0 +1,65 @@
+{
+  "version": "1.0.2",
+  "name": "wgbf-dead",
+  "renderType": "sparrow",
+  "assetPath": "characters/wgbfgameover",
+  "scale": 1,
+  "healthIcon": {
+    "id": "wgbf"
+  },
+  "flipX": true,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    636,
+    -295
+  ],
+  "singTime": 6.1,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "deathStart",
+      "offsets": [
+        167,
+        552
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "firstDeath",
+      "prefix": "deathStart",
+      "offsets": [
+        167,
+        552
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "deathConfirm",
+      "prefix": "deathConfirm",
+      "offsets": [
+        430,
+        657
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "deathLoop",
+      "prefix": "deathLoop",
+      "offsets": [
+        64,
+        143
+      ],
+      "looped": true,
+      "frameRate": 24
+    }
+  ]
+}

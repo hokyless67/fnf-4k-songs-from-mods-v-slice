@@ -1,0 +1,292 @@
+{
+  "version": "1.0.2",
+  "name": "Arena New",
+  "cameraZoom": 0.7,
+  "directory": "",
+  "characters": {
+    "bf": {
+      "zIndex": 300,
+      "scale": 1,
+      "position": [
+        1061,
+        970
+      ],
+      "cameraOffsets": [
+        -50,
+        -50
+      ]
+    },
+    "dad": {
+      "zIndex": 200,
+      "scale": 1,
+      "position": [
+        367.756788231805,
+        683.7355640031398
+      ],
+      "cameraOffsets": [
+        100,
+        0
+      ]
+    },
+    "gf": {
+      "zIndex": 100,
+      "scale": 1,
+      "position": [
+        701.5,
+        848
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ]
+    }
+  },
+  "props": [
+    {
+      "zIndex": 10,
+      "danceEvery": 0,
+      "position": [
+        -450,
+        -175
+      ],
+      "scale": 0.9,
+      "name": "skyBG",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.3,
+        0.3
+      ],
+      "assetPath": "arena_/skyBG",
+      "animations": []
+    },
+    {
+      "zIndex": 20,
+      "danceEvery": 0,
+      "position": [
+        -450,
+        -225
+      ],
+      "scale": 0.9,
+      "name": "standsBG",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.47,
+        0.47
+      ],
+      "assetPath": "arena_/standsBG",
+      "animations": []
+    },
+    {
+      "zIndex": 30,
+      "danceEvery": 0,
+      "position": [
+        900,
+        120
+      ],
+      "scale": 0.9,
+      "name": "crowd6",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.47,
+        0.47
+      ],
+      "assetPath": "arena_/crowd",
+      "animations": [
+        {
+          "name": "crowd 6",
+          "prefix": "crowd 6",
+          "looped": false,
+          "frameRate": 24,
+          "offsets": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "zIndex": 31,
+      "danceEvery": 0,
+      "position": [
+        -400,
+        130
+      ],
+      "scale": 0.9,
+      "name": "crowd5",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.47,
+        0.47
+      ],
+      "assetPath": "arena_/crowd",
+      "animations": [
+        {
+          "name": "crowd 5",
+          "prefix": "crowd 5",
+          "looped": false,
+          "frameRate": 24,
+          "offsets": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "zIndex": 32,
+      "danceEvery": 0,
+      "position": [
+        -357,
+        230
+      ],
+      "scale": 0.9,
+      "name": "crowd4",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.47,
+        0.47
+      ],
+      "assetPath": "arena_/crowd",
+      "animations": [
+        {
+          "name": "crowd 4",
+          "prefix": "crowd 4",
+          "looped": false,
+          "frameRate": 24,
+          "offsets": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "zIndex": 33,
+      "danceEvery": 0,
+      "position": [
+        875,
+        220
+      ],
+      "scale": 0.9,
+      "name": "crowd3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.47,
+        0.47
+      ],
+      "assetPath": "arena_/crowd",
+      "animations": [
+        {
+          "name": "crowd 3",
+          "prefix": "crowd 3",
+          "looped": false,
+          "frameRate": 24,
+          "offsets": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "zIndex": 34,
+      "danceEvery": 0,
+      "position": [
+        850,
+        310
+      ],
+      "scale": 0.9,
+      "name": "crowd2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.47,
+        0.47
+      ],
+      "assetPath": "arena_/crowd",
+      "animations": [
+        {
+          "name": "crowd 2",
+          "prefix": "crowd 2",
+          "looped": false,
+          "frameRate": 24,
+          "offsets": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "zIndex": 35,
+      "danceEvery": 0,
+      "position": [
+        -350,
+        300
+      ],
+      "scale": 0.9,
+      "name": "crowd1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.47,
+        0.47
+      ],
+      "assetPath": "arena_/crowd",
+      "animations": [
+        {
+          "name": "crowd 1",
+          "prefix": "crowd 1",
+          "looped": false,
+          "frameRate": 24,
+          "offsets": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "zIndex": 40,
+      "danceEvery": 0,
+      "position": [
+        -450,
+        -200
+      ],
+      "scale": 0.9,
+      "name": "railingnew",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.52,
+        0.52
+      ],
+      "assetPath": "arena_/railingBG",
+      "animations": []
+    },
+    {
+      "zIndex": 50,
+      "danceEvery": 0,
+      "position": [
+        -450,
+        -100
+      ],
+      "scale": 0.9,
+      "name": "groundBG",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        1,
+        1
+      ],
+      "assetPath": "arena_/groundBG",
+      "animations": []
+    }
+  ]
+}

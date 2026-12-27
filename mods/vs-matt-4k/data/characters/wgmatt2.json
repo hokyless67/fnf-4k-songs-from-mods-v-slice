@@ -1,0 +1,75 @@
+{
+  "version": "1.0.2",
+  "name": "wgmatt2",
+  "renderType": "sparrow",
+  "assetPath": "characters/WhiteGlovesMattRemake",
+  "scale": 1,
+  "healthIcon": {
+    "id": "wgmatt"
+  },
+  "flipX": false,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    -58,
+    243.5
+  ],
+  "singTime": 6.1,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "singDOWN",
+      "prefix": "Matt Down Anim",
+      "offsets": [
+        107,
+        -353
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "Matt Right Anim",
+      "offsets": [
+        62,
+        -246
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "Matt Left Anim",
+      "offsets": [
+        184,
+        -235
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "Matt Up Anim",
+      "offsets": [
+        121,
+        -177
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "idle",
+      "prefix": "Matt Idle Anim",
+      "offsets": [
+        61,
+        -247
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

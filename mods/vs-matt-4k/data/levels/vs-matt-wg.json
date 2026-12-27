@@ -1,0 +1,15 @@
+{
+  "version": "1.0.2",
+  "name": "White Glove Remixes",
+  "capsule": {
+    "name": "WHITE GLOVES"
+  },
+  "titleAsset": "storymenu/titles/wiikwg",
+  "props": [],
+  "visible": true,
+  "songs": [
+    "target-practice-wg",
+    "boxing-match-wg"
+  ],
+  "background": "#9271FD"
+}

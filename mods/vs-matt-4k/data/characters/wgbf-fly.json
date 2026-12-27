@@ -1,0 +1,115 @@
+{
+  "version": "1.0.2",
+  "name": "wgbf-fly",
+  "renderType": "sparrow",
+  "assetPath": "characters/WGBM-bffly",
+  "scale": 1,
+  "healthIcon": {
+    "id": "wgbf"
+  },
+  "flipX": true,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    0,
+    -50
+  ],
+  "singTime": 6.1,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "idle",
+      "offsets": [
+        246,
+        153
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "note left-scaled",
+      "offsets": [
+        303,
+        16
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "note down-scaled",
+      "offsets": [
+        252,
+        134
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "note up-scaled",
+      "offsets": [
+        312,
+        288
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "note right-scaled",
+      "offsets": [
+        175,
+        99
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFTmiss",
+      "prefix": "note left miss",
+      "offsets": [
+        302,
+        9
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHTmiss",
+      "prefix": "note right miss",
+      "offsets": [
+        179,
+        119
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUPmiss",
+      "prefix": "note up miss",
+      "offsets": [
+        284,
+        262
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWNmiss",
+      "prefix": "note down miss",
+      "offsets": [
+        256,
+        153
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

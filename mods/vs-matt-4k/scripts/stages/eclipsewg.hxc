@@ -1,0 +1,135 @@
+// Eclipse WG stage: dynamic particles, perspective characters and final phase.
+import flixel.FlxSprite;
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import openfl.utils.Assets;
+import funkin.Paths;
+import funkin.Conductor;
+import funkin.modding.events.SongTimeScriptEvent;
+import funkin.modding.events.UpdateScriptEvent;
+import funkin.play.PlayState;
+import funkin.play.character.BaseCharacter;
+import funkin.play.stage.Stage;
+import funkin.play.stage.StageProp;
+
+class EclipseWgStage extends Stage
+{
+  var flying:Bool = true;
+  var finalPhase:Bool = false;
+  var iTime:Float = 0.0;
+  var sinVal:Float = 0.0;
+  var finalTime:Float = 0.0;
+  var finalObjs:Array<Dynamic> = [];
+  var baseProps:Array<Dynamic> = [];
+  var perspShader:FlxRuntimeShader;
+
+  public function new()
+  {
+    super("eclipsewg");
+  }
+
+  var finalData:Array<Dynamic> = [["Bat", 0, 695, 133], ["Beach Ball", 0, 218, 607], ["glove1", 0, 2203, 646], ["MetalFrame", 0, 1667, 383], ["Paddle", 0, 1557, 164], ["Racket", 0, 2147, 436], ["WiiStage1", 0, 1862, 91], ["WiiStage2", 0, 1210, 573], ["WiiStage3", 0, 913, 221], ["WiiStage4", 0, 153, 139], ["WiiStage5", 0, 429, 735], ["WiiStage6", 0, 960, 567], ["spotlight2", 1, 286, 116], ["spotlight1", 1, 2062, 684], ["rope5", 1, 626, 364], ["rope3", 1, 622, 125], ["rope2", 1, 1362, 805], ["rope1", 1, 1730, 677], ["MetalFrame2", 1, 148, 444], ["glove3", 1, 2280, 169], ["glove2", 1, 1139, 107], ["cornerpost2", 1, 1454, 143], ["cornerpost1", 1, 441, 398], ["tworocks2", 2, 160, 724], ["tworocks1", 2, 1976, 364], ["sword2", 2, 1025, 581], ["sword1", 2, 1755, 130], ["rock8", 2, 2128, 164], ["rock7", 2, 935, 888], ["rock6", 2, 734, 750], ["rock5", 2, 135, 339], ["rock4", 2, 172, 116], ["rock3", 2, 1059, 361], ["rock2", 2, 1322, 155], ["rock1", 2, 2176, 816], ["platform2", 2, 1328, 495], ["platform1", 2, 331, 205], ["Wiimote", 3, 1439, 378], ["Wii", 3, 1576, 470], ["trophy3", 3, 433, 758], ["trophy2", 3, 220, 539], ["trophy1", 3, 486, 440], ["Shelf", 3, 711, 538], ["poster1", 3, 1450, 744], ["pencils", 3, 1095, 230], ["palmtree", 3, 1662, 87], ["nikkuhat", 3, 726, 127], ["MattPlush", 3, 876, 321], ["knife", 3, 1374, 107], ["Hoop", 3, 181, 76], ["Basketball", 3, 1195, 407], ["YourOpinion", 4, 1078, 132], ["WiiZapper", 4, 927, 705], ["WiiU", 4, 1504, 299], ["WiiKnife", 4, 717, 249], ["VirtualBoy", 4, 1000, 537], ["TV", 4, 1375, 680], ["Streetlamp", 4, 1779, 91], ["PunchingBag", 4, 250, 150], ["Nunchuck", 4, 1893, 421], ["NoSmoking", 4, 1252, 454], ["Fluffing", 4, 645, 456], ["ExitSign", 4, 431, 766], ["Box", 4, 1771, 602], ["WiiPost", 5, 1143, 230], ["WiimoteIcon", 5, 1624, 773], ["WhistleIcon", 5, 1925, 469], ["Swapnote2", 5, 513, 273], ["Swapnote1", 5, 212, 538], ["Pen", 5, 678, 745], ["MiisacreGun", 5, 2070, 334], ["MiiFloor2", 5, 1581, 255], ["MiiFloor1", 5, 1679, 573], ["Internet", 5, 1464, 651], ["Hededlol", 5, 2128, 570], ["FriendList", 5, 1349, 513], ["FNFIcon", 5, 1033, 592], ["Eraser", 5, 304, 313], ["Color", 5, 601, 538], ["smashsword", 6, 913, 477], ["smashrock", 6, 1505, 620], ["smashgun", 6, 1164, 649], ["smashbrawl", 6, 817, 739], ["smashbanner", 6, 964, 159], ["pebble", 6, 1502, 838], ["glass3", 6, 550, 263], ["glass2", 6, 390, 162], ["glass1", 6, 134, 433], ["eteledcorner", 6, 1927, 510], ["cube3", 6, 1645, 224], ["cube2", 6, 1931, 604], ["cube1", 6, 1773, 783], ["balanceboard", 6, 261, 722], ["axe", 6, 1841, 173], ["rope4", 7, 1603, 883], ["foulrock", 7, 2201, 464], ["foulground2", 7, 1894, 123], ["foulground1", 7, 1701, 478], ["destinyground", 7, 311, 111], ["destinycorner", 7, 766, 97], ["cornerpost3", 7, 131, 374], ["bluerock3", 7, 962, 320], ["bluerock2", 7, 1053, 764], ["bluerock1", 7, 356, 836]];
+
+  override function buildStage():Void
+  {
+    super.buildStage();
+    // Collect the final-phase objects (they start at alpha 0.001 and are revealed at step 2816).
+    for (d in finalData)
+    {
+      var p = getNamedProp(d[0]);
+      if (p != null) finalObjs.push(p);
+    }
+  }
+
+  override function onUpdate(event:UpdateScriptEvent):Void
+  {
+    super.onUpdate(event);
+    iTime += event.elapsed;
+    sinVal += event.elapsed * 1.5;
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    var wiikz = getNamedProp("wiikz");
+    if (wiikz != null) wiikz.y += Math.cos(sinVal) * -0.3;
+    var bluematt = getNamedProp("bluematt");
+    if (bluematt != null)
+    {
+      bluematt.x += Math.sin(sinVal) * 0.1;
+      bluematt.y += Math.cos(sinVal) * 0.5;
+    }
+    // Fallback trigger: the song script swaps dad to wgmatt-final when the final phase starts.
+    if (!finalPhase)
+    {
+      var curDad = ps.currentStage != null ? ps.currentStage.getDad() : null;
+      if (curDad != null && curDad.characterId == "wgmatt-final")
+      {
+        beginFinalPhase();
+      }
+    }
+    if (finalPhase)
+    {
+      updateFinalPhase(event.elapsed);
+    }
+  }
+
+  function endFly():Void
+  {
+    flying = false;
+    var ps = PlayState.instance;
+    var spaceE = getNamedProp("spaceE");
+    if (spaceE != null) spaceE.alpha = 0.001;
+    for (nm in ["space", "wiikz", "bluematt", "moon"])
+    {
+      var p = getNamedProp(nm);
+      if (p != null) p.alpha = 1.0;
+    }
+  }
+
+  function showFinalObjects():Void
+  {
+    for (p in finalObjs) p.alpha = 1.0;
+  }
+
+  function beginFinalPhase():Void
+  {
+    finalPhase = true;
+    var ps = PlayState.instance;
+    for (nm in ["spaceE", "sunF", "earthF", "astF"])
+    {
+      var p = getNamedProp(nm);
+      if (p != null) p.alpha = 1.0;
+    }
+    for (nm in ["space", "wiikz", "bluematt", "moon"])
+    {
+      var p = getNamedProp(nm);
+      if (p != null) p.alpha = 0.001;
+    }
+    for (p in finalObjs) p.alpha = 1.0;
+  }
+
+  function updateFinalPhase(elapsed:Float):Void
+  {
+    // Faithful port of eclipsewg.lua updateFinalPhase():
+    //   time += elapsed * 1800; wrap at 2560 * objectGroups;
+    //   pos = obj.x - 100 + 2560 * obj.group - time, wrapped below -2560 * (objectGroups - 1);
+    //   y = obj.y - 100 + sin(songPos + i) * 20.
+    finalTime += elapsed * 1800.0;
+    var total:Float = 2560.0 * 8.0;
+    if (finalTime > total) finalTime -= total;
+    var songPos:Float = Conductor.instance.songPosition * 0.001;
+    var idx:Int = 0;
+    for (d in finalData)
+    {
+      idx++;
+      var p = getNamedProp(d[0]);
+      if (p == null) continue;
+      var grp:Float = d[1];
+      var bx:Float = d[2];
+      var by:Float = d[3];
+      var pos:Float = bx - 100.0 + 2560.0 * grp - finalTime;
+      if (pos < -2560.0 * 7.0) pos += total;
+      p.x = pos;
+      p.y = by - 100.0 + Math.sin(songPos + idx) * 20.0;
+    }
+  }
+}

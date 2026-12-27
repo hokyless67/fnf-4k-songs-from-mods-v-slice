@@ -1,0 +1,157 @@
+{
+  "version": "1.0.2",
+  "name": "wgbf-final",
+  "renderType": "animateatlas",
+  "assetPath": "characters/wgbf-final",
+  "scale": 1,
+  "healthIcon": {
+    "id": "wgbf"
+  },
+  "flipX": true,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    -216.2029,
+    -389.2321
+  ],
+  "singTime": 6.1,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "BF/idle",
+      "animType": "symbol",
+      "offsets": [
+        288.1435,
+        405.65
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "BF/left",
+      "animType": "symbol",
+      "offsets": [
+        430.6708,
+        409.55
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "BF/up",
+      "animType": "symbol",
+      "offsets": [
+        399.7,
+        530.9782
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "BF/right",
+      "animType": "symbol",
+      "offsets": [
+        394.6,
+        453.9631
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "BF/down",
+      "animType": "symbol",
+      "offsets": [
+        281.8,
+        399.688
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFTmiss",
+      "prefix": "BF/missl",
+      "animType": "symbol",
+      "offsets": [
+        404.6708,
+        408.55
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHTmiss",
+      "prefix": "BF/missr",
+      "animType": "symbol",
+      "offsets": [
+        447.6,
+        449.9631
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUPmiss",
+      "prefix": "BF/missu",
+      "animType": "symbol",
+      "offsets": [
+        484,
+        519.9782
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWNmiss",
+      "prefix": "BF/missd",
+      "animType": "symbol",
+      "offsets": [
+        286.8,
+        344
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "firstDeath",
+      "prefix": "BF/deathStart",
+      "animType": "symbol",
+      "offsets": [
+        606,
+        651
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "deathLoop",
+      "prefix": "BF/deathLoop",
+      "animType": "symbol",
+      "offsets": [
+        517.4,
+        626.25
+      ],
+      "looped": true,
+      "frameRate": 24
+    },
+    {
+      "name": "deathConfirm",
+      "prefix": "BF/deathConfirm",
+      "animType": "symbol",
+      "offsets": [
+        518.4,
+        717.884
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "version": "1.0.2",
+  "name": "wgbf-fly-dead",
+  "renderType": "sparrow",
+  "assetPath": "characters/WGBM-bffly-dead",
+  "scale": 1,
+  "healthIcon": {
+    "id": "wgbf"
+  },
+  "flipX": true,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    192.5,
+    -174
+  ],
+  "singTime": 6.1,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "bf gameover-scaled",
+      "offsets": [
+        246,
+        230
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "firstDeath",
+      "prefix": "bf gameover-scaled",
+      "offsets": [
+        246,
+        230
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "deathLoop",
+      "prefix": "bf gameover loop",
+      "offsets": [
+        120,
+        232
+      ],
+      "looped": true,
+      "frameRate": 24
+    },
+    {
+      "name": "deathConfirm",
+      "prefix": "bf gameover confirm",
+      "offsets": [
+        239,
+        158
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

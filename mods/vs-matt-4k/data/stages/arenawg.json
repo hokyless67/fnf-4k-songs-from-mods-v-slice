@@ -1,0 +1,203 @@
+{
+  "version": "1.0.2",
+  "name": "Arena WG",
+  "cameraZoom": 0.7,
+  "directory": "",
+  "characters": {
+    "bf": {
+      "zIndex": 300,
+      "scale": 1,
+      "position": [
+        1363.5,
+        1118
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ]
+    },
+    "dad": {
+      "zIndex": 200,
+      "scale": 1,
+      "position": [
+        395.5,
+        857
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ]
+    },
+    "gf": {
+      "zIndex": 100,
+      "scale": 1,
+      "position": [
+        675.5,
+        848
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ]
+    }
+  },
+  "props": [
+    {
+      "zIndex": 5,
+      "danceEvery": 0,
+      "position": [
+        -450,
+        -500
+      ],
+      "scale": 2,
+      "name": "sky",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.1,
+        0.1
+      ],
+      "assetPath": "arenawg_/sky",
+      "animations": []
+    },
+    {
+      "zIndex": 8,
+      "danceEvery": 0,
+      "position": [
+        1124,
+        43
+      ],
+      "scale": 0.8,
+      "name": "moon",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.02,
+        0.02
+      ],
+      "assetPath": "arenawg_/moon",
+      "animations": []
+    },
+    {
+      "zIndex": 8,
+      "danceEvery": 0,
+      "position": [
+        1445,
+        40
+      ],
+      "scale": 0.8,
+      "name": "sun",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.02,
+        0.02
+      ],
+      "assetPath": "arenawg_/sun",
+      "alpha": 0.0,
+      "animations": []
+    },
+    {
+      "zIndex": 20,
+      "danceEvery": 0,
+      "position": [
+        -450,
+        100
+      ],
+      "scale": [
+        2560,
+        2
+      ],
+      "name": "blackBG0",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.75,
+        0.75
+      ],
+      "assetPath": "blackBG",
+      "animations": []
+    },
+    {
+      "zIndex": 21,
+      "danceEvery": 0,
+      "position": [
+        -450,
+        110
+      ],
+      "scale": [
+        2560,
+        2
+      ],
+      "name": "blackBG1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.65,
+        0.65
+      ],
+      "assetPath": "blackBG",
+      "animations": []
+    },
+    {
+      "zIndex": 22,
+      "danceEvery": 0,
+      "position": [
+        -450,
+        120
+      ],
+      "scale": [
+        2560,
+        2
+      ],
+      "name": "blackBG2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.55,
+        0.55
+      ],
+      "assetPath": "blackBG",
+      "animations": []
+    },
+    {
+      "zIndex": 23,
+      "danceEvery": 0,
+      "position": [
+        -450,
+        130
+      ],
+      "scale": [
+        2560,
+        2
+      ],
+      "name": "blackBG3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.44999999999999996,
+        0.44999999999999996
+      ],
+      "assetPath": "blackBG",
+      "animations": []
+    },
+    {
+      "zIndex": 70,
+      "danceEvery": 0,
+      "position": [
+        -450,
+        809
+      ],
+      "scale": 1,
+      "name": "ground",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        1,
+        1
+      ],
+      "assetPath": "arenawg_/ground",
+      "animations": []
+    }
+  ]
+}

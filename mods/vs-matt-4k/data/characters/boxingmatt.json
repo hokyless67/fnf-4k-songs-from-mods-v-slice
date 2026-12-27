@@ -1,0 +1,105 @@
+{
+  "version": "1.0.2",
+  "name": "boxingmatt",
+  "renderType": "sparrow",
+  "assetPath": "characters/Boxing_Matt",
+  "scale": 1,
+  "healthIcon": {
+    "id": "matt"
+  },
+  "flipX": false,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    -5,
+    297
+  ],
+  "singTime": 6.1,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "singLEFT",
+      "prefix": "matt left note",
+      "offsets": [
+        -43,
+        -288
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "matt up note",
+      "offsets": [
+        50,
+        -195
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "boxing matt right note",
+      "offsets": [
+        0,
+        -316
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "boxing matt down note",
+      "offsets": [
+        23,
+        -350
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "idle",
+      "prefix": "matt idle",
+      "offsets": [
+        -18,
+        -254
+      ],
+      "looped": true,
+      "frameRate": 24
+    },
+    {
+      "name": "attack",
+      "prefix": "boxing matt Attack",
+      "offsets": [
+        66,
+        -214
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "damage",
+      "prefix": "boxing matt Damage",
+      "offsets": [
+        -30,
+        -287
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "dodge",
+      "prefix": "boxing matt Dodge",
+      "offsets": [
+        20,
+        -351
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

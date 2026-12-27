@@ -1,0 +1,75 @@
+{
+  "version": "1.0.2",
+  "name": "wgmatt-fly",
+  "renderType": "sparrow",
+  "assetPath": "characters/WGBM-mattfly",
+  "scale": 1,
+  "healthIcon": {
+    "id": "wgmatt"
+  },
+  "flipX": false,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    -521.5,
+    347.75
+  ],
+  "singTime": 6.1,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "matt idle",
+      "offsets": [
+        163,
+        -264
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "matt down",
+      "offsets": [
+        163,
+        -268
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "matt right",
+      "offsets": [
+        212,
+        -367
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "matt left",
+      "offsets": [
+        294,
+        -284
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "matt up",
+      "offsets": [
+        141,
+        -167
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "version": "1.0.2",
+  "name": "Boxing Night New",
+  "cameraZoom": 0.7,
+  "directory": "",
+  "characters": {
+    "bf": {
+      "zIndex": 300,
+      "scale": 1,
+      "position": [
+        962.5,
+        790
+      ],
+      "cameraOffsets": [
+        -20,
+        -10
+      ]
+    },
+    "dad": {
+      "zIndex": 200,
+      "scale": 1,
+      "position": [
+        196,
+        523
+      ],
+      "cameraOffsets": [
+        0,
+        -30
+      ]
+    },
+    "gf": {
+      "zIndex": 100,
+      "scale": 1,
+      "position": [
+        601.5,
+        648
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ]
+    }
+  },
+  "props": [
+    {
+      "zIndex": 10,
+      "danceEvery": 0,
+      "position": [
+        -500,
+        -125
+      ],
+      "scale": [
+        1.8,
+        1.8
+      ],
+      "name": "bg",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.7,
+        0.7
+      ],
+      "assetPath": "boxingnight_/bg",
+      "animations": []
+    },
+    {
+      "zIndex": 20,
+      "danceEvery": 0,
+      "position": [
+        -500,
+        35
+      ],
+      "scale": [
+        1.8,
+        1.8
+      ],
+      "name": "crowd1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.3,
+        0.3
+      ],
+      "assetPath": "boxingnight_/crowd1",
+      "animations": []
+    },
+    {
+      "zIndex": 21,
+      "danceEvery": 0,
+      "position": [
+        -500,
+        251.9
+      ],
+      "scale": [
+        1.8,
+        1.8
+      ],
+      "name": "crowd2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.5,
+        0.5
+      ],
+      "assetPath": "boxingnight_/crowd2",
+      "animations": []
+    },
+    {
+      "zIndex": 22,
+      "danceEvery": 0,
+      "position": [
+        -500,
+        366.2
+      ],
+      "scale": [
+        1.8,
+        1.8
+      ],
+      "name": "crowd3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.7,
+        0.7
+      ],
+      "assetPath": "boxingnight_/crowd3",
+      "animations": []
+    },
+    {
+      "zIndex": 30,
+      "danceEvery": 0,
+      "position": [
+        -600,
+        135.6
+      ],
+      "scale": 0.9,
+      "name": "ring",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        1,
+        1
+      ],
+      "assetPath": "boxingnight_/ring",
+      "animations": []
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "version": "1.0.2",
+  "name": "matt",
+  "renderType": "animateatlas",
+  "assetPath": "characters/mattAtlas",
+  "scale": 1,
+  "healthIcon": {
+    "id": "matt"
+  },
+  "flipX": false,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    -97.7568,
+    265.6322
+  ],
+  "singTime": 6.1,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "MattPoses/matt idle",
+      "animType": "symbol",
+      "offsets": [
+        59.2863,
+        -271.294
+      ],
+      "looped": true,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "MattPoses/matt left note",
+      "animType": "symbol",
+      "offsets": [
+        184.5111,
+        -304.3658
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "MattPoses/matt down note",
+      "animType": "symbol",
+      "offsets": [
+        -66.5,
+        -311.0712
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "MattPoses/matt up note",
+      "animType": "symbol",
+      "offsets": [
+        38.3369,
+        -248.2189
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "MattPoses/matt right note",
+      "animType": "symbol",
+      "offsets": [
+        -5.1129,
+        -294.8198
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "letstrysmth",
+      "prefix": "MattPoses/matt letstrysmthelse",
+      "animType": "symbol",
+      "offsets": [
+        179.8003,
+        -269.2432
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "letitflow",
+      "prefix": "MattPoses/matt letitflow",
+      "animType": "symbol",
+      "offsets": [
+        6.8884,
+        -270.3553
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "switchit",
+      "prefix": "MattPoses/matt switchitup",
+      "animType": "symbol",
+      "offsets": [
+        24.4283,
+        -268.8795
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "wassup",
+      "prefix": "MattPoses/matt wassup",
+      "animType": "symbol",
+      "offsets": [
+        49.0002,
+        -270.3701
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "ruckus1",
+      "prefix": "MattPoses/matt ruckus1",
+      "animType": "symbol",
+      "offsets": [
+        40.1687,
+        -260.0295
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

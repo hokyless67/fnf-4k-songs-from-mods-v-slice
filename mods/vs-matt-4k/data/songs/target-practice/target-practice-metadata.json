@@ -1,0 +1,46 @@
+{
+  "version": "2.2.4",
+  "songName": "Target Practice",
+  "artist": "TheOnlyVolume, Rareblin",
+  "charter": "Syridias",
+  "offsets": {},
+  "playData": {
+    "songVariations": [
+      "legacy"
+    ],
+    "difficulties": [
+      "hard"
+    ],
+    "characters": {
+      "player": "sportsbf",
+      "girlfriend": "sportsgf",
+      "opponent": "matt",
+      "altInstrumentals": [],
+      "opponentVocals": [],
+      "playerVocals": []
+    },
+    "stage": "arenanew",
+    "noteStyle": "funkin",
+    "ratings": {
+      "hard": 7
+    },
+    "album": null,
+    "previewStart": 0,
+    "previewEnd": 0.2
+  },
+  "generatedBy": "VS Matt 4K v-slice port",
+  "timeFormat": "ms",
+  "timeChanges": [
+    {
+      "t": 0,
+      "b": 0,
+      "bpm": 245,
+      "bt": [
+        4,
+        4,
+        4,
+        4
+      ]
+    }
+  ]
+}

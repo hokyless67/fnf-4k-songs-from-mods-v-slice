@@ -1,0 +1,15 @@
+{
+  "version": "1.0.2",
+  "name": "Wii Funkin' Wiik 1",
+  "capsule": {
+    "name": "WIIK 1"
+  },
+  "titleAsset": "storymenu/titles/wiik1",
+  "props": [],
+  "visible": true,
+  "songs": [
+    "ruckus",
+    "target-practice"
+  ],
+  "background": "#9271FD"
+}

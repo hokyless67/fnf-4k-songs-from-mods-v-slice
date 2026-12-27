@@ -77,6 +77,11 @@ jobs:
         run: |
           (cd .haxelib/hxcpp/git/tools/hxcpp && haxe compile.hxml)
 
+      - name: Apply VS Matt 4K overlay and remove vanilla levels
+        run: |
+          set -euo pipefail
+          python3 tools/vs_matt_port/apply_overlay.py --assets "$GITHUB_WORKSPACE/assets"
+
       - name: Restore cached Lime native binaries
         id: cache-lime
         uses: actions/cache/restore@v5

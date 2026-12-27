@@ -1,0 +1,47 @@
+{
+  "version": "1.0.2",
+  "name": "mattRuckus1",
+  "renderType": "animateatlas",
+  "assetPath": "characters/mattruckus1",
+  "scale": 1,
+  "healthIcon": {
+    "id": "matt"
+  },
+  "flipX": false,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    -99.2487,
+    257.4074
+  ],
+  "singTime": 6.1,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "lets rock!",
+      "animType": "symbol",
+      "offsets": [
+        27.8666,
+        -254.1474
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "ruckus1",
+      "prefix": "lets rock!",
+      "animType": "symbol",
+      "offsets": [
+        27.8666,
+        -254.1474
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

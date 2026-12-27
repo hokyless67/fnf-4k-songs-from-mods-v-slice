@@ -128,7 +128,7 @@ class StoryMenuState extends MusicBeatState
 
       return levelData.isVisible();
     });
-    if (levelList.length == 0) levelList = ['tutorial']; // Make sure there's at least one level to display.
+    if (levelList.length == 0) levelList = LevelRegistry.instance.listSortedLevelIds();
 
     difficultySprites = new Map<String, FlxSprite>();
 
@@ -229,9 +229,13 @@ class StoryMenuState extends MusicBeatState
 
   function rememberSelection():Void
   {
-    if (rememberedLevelId != null)
+    if (rememberedLevelId != null && levelList.contains(rememberedLevelId))
     {
       currentLevelId = rememberedLevelId;
+    }
+    if (!levelList.contains(currentLevelId) && levelList.length > 0)
+    {
+      currentLevelId = levelList[0];
     }
     if (rememberedDifficulty != null)
     {
@@ -265,26 +269,39 @@ class StoryMenuState extends MusicBeatState
     {
       difficultySprite = new FlxSprite(leftDifficultyArrow.x + leftDifficultyArrow.width + 10, leftDifficultyArrow.y);
 
-      if (Assets.exists(Paths.file('images/storymenu/difficulties/${diff}.xml')))
+      // Modded difficulties do not ship Story difficulty art; fall back to
+      // the default badge instead of loading a missing image.
+      var artDiff:String = diff;
+      if (!Assets.exists(Paths.file('images/storymenu/difficulties/${artDiff}.xml'))
+        && !Assets.exists(Paths.image('storymenu/difficulties/${artDiff}')))
       {
-        difficultySprite.frames = Paths.getSparrowAtlas('storymenu/difficulties/${diff}');
+        artDiff = Constants.DEFAULT_DIFFICULTY;
+      }
+
+      if (Assets.exists(Paths.file('images/storymenu/difficulties/${artDiff}.xml')))
+      {
+        difficultySprite.frames = Paths.getSparrowAtlas('storymenu/difficulties/${artDiff}');
         difficultySprite.animation.addByPrefix('idle', 'idle0', 24, true);
         if (Preferences.flashingLights) difficultySprite.animation.play('idle');
       }
-      else
+      else if (Assets.exists(Paths.image('storymenu/difficulties/${artDiff}')))
       {
-        difficultySprite.loadGraphic(Paths.image('storymenu/difficulties/${diff}'));
+        difficultySprite.loadGraphic(Paths.image('storymenu/difficulties/${artDiff}'));
       }
 
       difficultySprites.set(diff, difficultySprite);
 
-      difficultySprite.x += (difficultySprites.get(Constants.DEFAULT_DIFFICULTY).width - difficultySprite.width) / 2;
+      var reference:FlxSprite = difficultySprites.get(Constants.DEFAULT_DIFFICULTY);
+      if (reference == null) reference = difficultySprite;
+      difficultySprite.x += (reference.width - difficultySprite.width) / 2;
     }
     difficultySprite.alpha = 0;
 
     difficultySprite.y = leftDifficultyArrow.y - 15;
     var targetY:Float = leftDifficultyArrow.y + 10;
-    targetY -= (difficultySprite.height - difficultySprites.get(Constants.DEFAULT_DIFFICULTY).height) / 2;
+    var referenceSprite:FlxSprite = difficultySprites.get(Constants.DEFAULT_DIFFICULTY);
+    if (referenceSprite == null) referenceSprite = difficultySprite;
+    targetY -= (difficultySprite.height - referenceSprite.height) / 2;
     FlxTween.tween(difficultySprite, {y: targetY, alpha: 1}, 0.07);
 
     add(difficultySprite);
@@ -499,14 +516,11 @@ class StoryMenuState extends MusicBeatState
    */
   function changeDifficulty(change:Int = 0):Void
   {
-    // "For now, NO erect in story mode" -Dave
-
-    var difficultyList:Array<String> = currentLevel.getDifficulties().filter(e -> Constants.DEFAULT_DIFFICULTY_LIST.contains(e));
-    // Use this line to displays all difficulties
-    // var difficultyList:Array<String> = currentLevel.getDifficulties();
+    var difficultyList:Array<String> = currentLevel.getDifficulties();
+    if (difficultyList.length == 0) difficultyList = [Constants.DEFAULT_DIFFICULTY];
     var currentIndex:Int = difficultyList.indexOf(currentDifficultyId);
-
-    currentIndex += change;
+    if (currentIndex == -1) currentIndex = 0;
+    else currentIndex += change;
 
     // Wrap around
     if (currentIndex < 0) currentIndex = difficultyList.length - 1;

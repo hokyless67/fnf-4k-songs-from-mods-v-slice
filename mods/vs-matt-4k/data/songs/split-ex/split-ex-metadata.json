@@ -1,0 +1,43 @@
+{
+  "version": "2.2.4",
+  "songName": "Split EX",
+  "artist": "Unknown",
+  "charter": "Unknown",
+  "offsets": {},
+  "playData": {
+    "difficulties": [
+      "ex"
+    ],
+    "characters": {
+      "player": "bf-night-ex",
+      "girlfriend": "gf-night-ex",
+      "opponent": "amorex",
+      "altInstrumentals": [],
+      "opponentVocals": [],
+      "playerVocals": []
+    },
+    "stage": "night",
+    "noteStyle": "funkin",
+    "ratings": {
+      "ex": 9
+    },
+    "album": null,
+    "previewStart": 0,
+    "previewEnd": 0.2
+  },
+  "generatedBy": "VS Matt 4K v-slice port",
+  "timeFormat": "ms",
+  "timeChanges": [
+    {
+      "t": 0,
+      "b": 0,
+      "bpm": 170,
+      "bt": [
+        4,
+        4,
+        4,
+        4
+      ]
+    }
+  ]
+}

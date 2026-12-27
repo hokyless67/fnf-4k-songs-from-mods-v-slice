@@ -1,0 +1,47 @@
+{
+  "version": "1.0.2",
+  "name": "mattRuckus2",
+  "renderType": "animateatlas",
+  "assetPath": "characters/mattruckus2",
+  "scale": 1,
+  "healthIcon": {
+    "id": "matt"
+  },
+  "flipX": false,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    -78.1981,
+    266.1836
+  ],
+  "singTime": 6.1,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "matt ruckus2",
+      "animType": "symbol",
+      "offsets": [
+        33.7399,
+        -271.7535
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "ruckus2",
+      "prefix": "matt ruckus2",
+      "animType": "symbol",
+      "offsets": [
+        33.7399,
+        -271.7535
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}
