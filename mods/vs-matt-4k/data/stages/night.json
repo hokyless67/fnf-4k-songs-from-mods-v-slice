@@ -58,8 +58,8 @@
       "zIndex": 10,
       "danceEvery": 0,
       "position": [
-        -970,
-        -580
+        -586,
+        -364
       ],
       "scale": 0.8,
       "name": "BG1",
@@ -76,8 +76,8 @@
       "zIndex": 15,
       "danceEvery": 0,
       "position": [
-        -1240,
-        -650
+        -280,
+        -110
       ],
       "scale": 0.5,
       "name": "BG2",
@@ -94,8 +94,8 @@
       "zIndex": 20,
       "danceEvery": 0,
       "position": [
-        818,
-        189
+        953.5,
+        346
       ],
       "scale": 0.5,
       "name": "bobsip",
@@ -124,8 +124,8 @@
       "zIndex": 22,
       "danceEvery": 0,
       "position": [
-        -630,
-        -330
+        -374,
+        -186
       ],
       "scale": 0.8,
       "name": "BG3",
@@ -142,8 +142,8 @@
       "zIndex": 24,
       "danceEvery": 0,
       "position": [
-        -1390,
-        -740
+        -622,
+        -308
       ],
       "scale": 0.6,
       "name": "BG4",
@@ -160,8 +160,8 @@
       "zIndex": 60,
       "danceEvery": 0,
       "position": [
-        -34,
-        90
+        -290,
+        -54
       ],
       "scale": 1.4,
       "name": "pixelthing",

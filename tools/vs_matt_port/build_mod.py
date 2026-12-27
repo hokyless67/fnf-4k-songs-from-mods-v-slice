@@ -673,10 +673,14 @@ def build_split_ex_notestyles():
                 ("right", {"prefix": "red"}),
             ])),
         ])
+        # v-slice centers notes on the 104px lane and centers strum frames via
+        # NoteStyle offsets, while Kade left-aligns both custom note sprites.
+        # Shift the receptors right so they sit under the incoming arrows.
+        strum_offset_x = 24.18 if skin == "bf" else 24.35
         assets["noteStrumline"] = OrderedDict([
             ("assetPath", f"notes/{skin}"),
             ("scale", 0.7),
-            ("offsets", [0, 0]),
+            ("offsets", [strum_offset_x, 0]),
             ("data", strum_data()),
         ])
         assets["holdNote"] = OrderedDict([
@@ -1004,17 +1008,21 @@ def build_stages(char_info):
         _bob_copy_image("night/" + fn)
     for fn in ("ARE.png", "YOU.png", "READY.png"):
         _bob_copy_image(fn)
+    # Kade sets FlxSprite.scale directly without updateHitbox(), so its sprites
+    # scale around the centered origin; v-slice calls updateHitbox() and keeps
+    # the top-left anchor. Convert each scaled prop to the effective Kade
+    # top-left: x + frameWidth * (1 - scale) / 2, y likewise.
+    # Raw Kade coords: BG1(-970,-580)*.8, BG2(-1240,-650)*.5,
+    # bobsip(818,189)*.5, BG3(-630,-330)*.8, BG4(-1390,-740)*.6,
+    # pixelthing(-34,90)*1.4; pc(115,166) is unscaled.
     night_props = [
-        # Kade: BG1(-970,-580) scale .8 scroll .3; BG2(-1240,-650) scale .5 scroll .6;
-        # bobsip(818,189) scale .5 scroll .6; BG3(-630,-330) scale .8;
-        # BG4(-1390,-740) scale .6; pixelthing(-34,90) scale 1.4; pc at (115,166).
-        stage_prop("BG1", "night/BG1", (-970, -580), (0.3, 0.3), 0.8, 10),
-        stage_prop("BG2", "night/BG2", (-1240, -650), (0.6, 0.6), 0.5, 15),
-        stage_prop("bobsip", "night/bobsip", (818, 189), (0.6, 0.6), 0.5, 20,
+        stage_prop("BG1", "night/BG1", (-586, -364), (0.3, 0.3), 0.8, 10),
+        stage_prop("BG2", "night/BG2", (-280, -110), (0.6, 0.6), 0.5, 15),
+        stage_prop("bobsip", "night/bobsip", (953.5, 346), (0.6, 0.6), 0.5, 20,
                    anims=[anim_def("idle", "bobsip", 24, False)], starting="idle"),
-        stage_prop("BG3", "night/BG3", (-630, -330), (1.0, 1.0), 0.8, 22),
-        stage_prop("BG4", "night/BG4", (-1390, -740), (1.0, 1.0), 0.6, 24),
-        stage_prop("pixelthing", "night/pixelthing", (-34, 90), (1.0, 1.0), 1.4, 60,
+        stage_prop("BG3", "night/BG3", (-374, -186), (1.0, 1.0), 0.8, 22),
+        stage_prop("BG4", "night/BG4", (-622, -308), (1.0, 1.0), 0.6, 24),
+        stage_prop("pixelthing", "night/pixelthing", (-290, -54), (1.0, 1.0), 1.4, 60,
                    anims=[anim_def("idle", "pixelthing", 24, True)], starting="idle"),
         stage_prop("pc", "night/pc", (115, 166), (1.0, 1.0), 1.0, 70,
                    anims=[
