@@ -21,6 +21,7 @@ sys.path.insert(0, str(HERE))
 import atlas_bounds as ab
 
 SRC = Path(r"C:\Games\FNF\Wii Funkin' - VS Matt\mods")
+BOB = Path(r"C:\Games\FNF\Bob & Bosip\assets")
 MOD_ID = "vs-matt-4k"
 MOD = ROOT / "mods" / MOD_ID
 # Files for the default asset library (data, images, scripts, shaders, fonts)
@@ -122,6 +123,16 @@ SONGS = [
             }
         },
     },
+    {
+        "id": "split-ex",
+        "default": {
+            "root": BOB, "folder": "split", "chart": "split-ex.json", "audio": "split",
+            "inst": "InstEX.ogg", "voices": "VoicesEX.ogg",
+            "difficulty": "ex", "rating": 9, "songName": "Split EX",
+            "scripts": "split-ex",
+        },
+        "variations": {},
+    },
 ]
 
 # All characters referenced by charts, stages, scripts and character swaps.
@@ -145,6 +156,7 @@ FINAL_OBJECT_DATA = []  # [name, group, x, y] for every eclipsewg final-phase ob
 BF_IDS = {"sportsbf", "boxing_bf", "wgbf", "wgbf-fly", "wgbf-final", "wgbf-dead", "wgbf-fly-dead", "wgbf-final-dead"}
 
 NEXT_CHAR = {"mattRuckus1": "matt", "mattRuckus2": "matt"}  # helper
+CHAR_ALIASES = {"amor-ex": "amorex"}
 
 
 def load_json(path):
@@ -277,7 +289,8 @@ def build_songs():
         variants = [("default", spec["default"])] + list(spec.get("variations", {}).items())
         default_chart = None
         for var_id, v in variants:
-            folder = SRC / "data" / v["folder"]
+            song_root = Path(v.get("root", SRC))
+            folder = song_root / "data" / v["folder"]
             chart_raw, notes = convert_chart(sid, folder / v["chart"], v["difficulty"])
             time_changes = build_time_changes(chart_raw)
             is_default = var_id == "default"
@@ -307,9 +320,9 @@ def build_songs():
                 play["songVariations"] = list(spec["variations"].keys())
             play["difficulties"] = [v["difficulty"]]
             chars = OrderedDict()
-            chars["player"] = chart_raw.get("player1") or "bf"
-            chars["girlfriend"] = chart_raw.get("gfVersion") or chart_raw.get("player3") or "gf"
-            chars["opponent"] = chart_raw.get("player2") or "dad"
+            chars["player"] = CHAR_ALIASES.get(chart_raw.get("player1") or "bf", chart_raw.get("player1") or "bf")
+            chars["girlfriend"] = CHAR_ALIASES.get(chart_raw.get("gfVersion") or "gf", chart_raw.get("gfVersion") or "gf")
+            chars["opponent"] = CHAR_ALIASES.get(chart_raw.get("player2") or "dad", chart_raw.get("player2") or "dad")
             if not is_default:
                 chars["instrumental"] = var_id
             chars["altInstrumentals"] = []
@@ -332,19 +345,15 @@ def build_songs():
             write_json(meta_path, meta)
             default_chart = chart_raw if is_default else default_chart
             # audio
-            src_audio = SRC / "songs" / v["audio"]
+            src_audio = song_root / "songs" / v["audio"]
             dst_audio = song_dir / sid
             dst_audio.mkdir(parents=True, exist_ok=True)
-            for fn in ("Inst.ogg", "Voices.ogg"):
-                sp = src_audio / fn
+            for out_kind, src_name in (("Inst", v.get("inst", "Inst.ogg")), ("Voices", v.get("voices", "Voices.ogg"))):
+                sp = src_audio / src_name
                 if not sp.exists():
                     print("  WARN missing audio", sp)
                     continue
-                if fn == "Inst.ogg":
-                    out = f"Inst{suffix}.ogg"
-                else:
-                    out = f"Voices{suffix}.ogg"
-                shutil.copy2(sp, dst_audio / out)
+                shutil.copy2(sp, dst_audio / f"{out_kind}{suffix}.ogg")
         print(f"[song] {sid}: {len(variants)} variation(s)")
 
 
@@ -1270,7 +1279,8 @@ def generate_song_scripts(shader_meta):
         has_modchart = bool(v.get("modchart"))
         # load chart events for special handling
         chart_events = []
-        folder = SRC / "data" / v["folder"]
+        song_root = Path(v.get("root", SRC))
+        folder = song_root / "data" / v["folder"]
         chart_raw = load_json(folder / v["chart"])["song"]
         chart_events = convert_events(chart_raw)
         section_modes = section_modes_for_chart(chart_raw)
@@ -1386,7 +1396,8 @@ def generate_song_scripts(shader_meta):
         # Variation scripts (title + section camera for legacy)
         for var_id in spec.get("variations", {}):
             var_spec = spec["variations"][var_id]
-            var_chart_path = SRC / "data" / var_spec.get("folder", v["folder"]) / var_spec.get("chart", v["chart"])
+            var_root = Path(var_spec.get("root", v.get("root", SRC)))
+            var_chart_path = var_root / "data" / var_spec.get("folder", v["folder"]) / var_spec.get("chart", v["chart"])
             var_modes = section_modes_for_chart(load_json(var_chart_path)["song"]) if var_chart_path.exists() else []
             vcls = song_class_name(sid, var_id)
             vb = []
