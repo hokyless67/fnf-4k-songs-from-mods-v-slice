@@ -1247,7 +1247,9 @@ import flixel.addons.display.FlxRuntimeShader;
 import flixel.text.FlxText;
 import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
+import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
+import funkin.Preferences;
 import openfl.filters.ShaderFilter;
 import openfl.utils.Assets;
 import funkin.Conductor;
@@ -1523,6 +1525,146 @@ def build_helpers_hs(section_modes):
             .replace("__CHAR_POS_Y__", pos_y))
 
 
+def split_ex_fx_events():
+    data = load_json(BOB / "data" / "split" / "effects-ex.json")["song"]
+    events = []
+    for sec in data.get("notes", []):
+        for n in sec.get("sectionNotes", []):
+            if not isinstance(n, list) or len(n) < 2:
+                continue
+            kind = str(n[3]) if len(n) > 3 and n[3] is not None else "normal"
+            events.append((float(n[0]), int(n[1]), kind))
+    events.sort(key=lambda e: (e[0], e[1]))
+    return events
+
+
+def build_split_ex_overlay_code():
+    events = split_ex_fx_events()
+    fields = []
+    fields.append("  var splitAre:Array<FlxSprite> = [];")
+    fields.append("  var splitLights:Array<FlxSprite> = [];")
+    fields.append("  var splitFxEvents:Array<Array<Dynamic>> = [")
+    for i, (t, lane, kind) in enumerate(events):
+        comma = "," if i < len(events) - 1 else ""
+        fields.append(f'    [{t:.6f}, {lane}, "{kind}"]{comma}')
+    fields.append("  ];")
+    fields.append("  var splitFxIndex:Int = 0;")
+    fields.append("  var coolerText:Bool = false;")
+    fields.append("  var coolerHue:Float = 0.0;")
+
+    init = ["    initSplitEx();"]
+    update = ["    updateSplitEx(event.elapsed);"]
+
+    helpers = r"""
+  function initSplitEx():Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    splitLights = [];
+    for (i in 0...4) {
+      var light = new FlxSprite(0, 0);
+      light.loadGraphic(Paths.image("night/light" + i));
+      light.scrollFactor.set(0, 0);
+      light.cameras = [ps.camHUD];
+      light.visible = false;
+      light.updateHitbox();
+      light.antialiasing = true;
+      light.zIndex = 500;
+      ps.add(light);
+      splitLights.push(light);
+    }
+    splitAre = [];
+    var names:Array<String> = ["ARE", "YOU", "READY"];
+    for (i in 0...3) {
+      var spr = new FlxSprite(0, 0);
+      spr.loadGraphic(Paths.image(names[i]));
+      spr.scrollFactor.set(0, 0);
+      spr.cameras = [ps.camHUD];
+      spr.visible = false;
+      spr.zIndex = 650;
+      ps.add(spr);
+      splitAre.push(spr);
+    }
+  }
+
+  function showSplitLight(idx:Int, alpha:Float, dur:Float):Void {
+    for (light in splitLights) {
+      if (light != null) light.visible = false;
+    }
+    if (idx >= 0 && idx < splitLights.length) {
+      var l = splitLights[idx];
+      if (l != null) {
+        l.visible = true;
+        l.alpha = alpha;
+        FlxTween.tween(l, {alpha: 0.0}, dur, {ease: FlxEase.linear});
+      }
+    }
+  }
+
+  function updateSplitEx(elapsed:Float):Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    var songPos:Float = Conductor.instance.songPosition;
+    var halfStep:Float = Conductor.instance.stepCrochet * 0.5;
+    while (splitFxIndex < splitFxEvents.length && (splitFxEvents[splitFxIndex][0] - songPos) < halfStep) {
+      var ev:Array<Dynamic> = splitFxEvents[splitFxIndex];
+      splitFxIndex++;
+      handleSplitFx(Std.int(ev[1]), Std.string(ev[2]));
+    }
+    if (coolerText) {
+      coolerHue += 2.0;
+      if (coolerHue > 358.0) coolerHue = 0.0;
+      for (spr in splitAre) {
+        if (spr != null) spr.color = FlxColor.fromHSL(coolerHue, 1.0, 1.0, 1.0);
+      }
+    }
+  }
+
+  function handleSplitFx(lane:Int, kind:String):Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    if (lane == 0) {
+      if (kind == "drop") {
+        // Camera/HUD zoom bump is handled by the Split EX camera step.
+      } else if (Preferences.flashingLights) {
+        if (splitAre.length > 0) splitAre[0].visible = true;
+        showSplitLight(0, 1.0, 0.2);
+      }
+    } else if (lane == 1) {
+      if (kind == "drop") {
+        // splitCamMode toggle is handled by the Split EX camera step.
+      } else if (Preferences.flashingLights) {
+        if (splitAre.length > 1) splitAre[1].visible = true;
+        showSplitLight(0, 1.0, 0.2);
+      }
+    } else if (lane == 2) {
+      if (kind == "drop") {
+        // splitExtraZoom toggle is handled by the Split EX camera step.
+      } else if (Preferences.flashingLights) {
+        if (splitAre.length > 2) splitAre[2].visible = true;
+        showSplitLight(0, 1.0, 0.2);
+      }
+    } else if (lane == 3) {
+      if (kind == "drop") {
+        ps.camHUD.flash(FlxColor.WHITE, 0.7);
+      } else {
+        for (spr in splitAre) {
+          if (spr != null) spr.visible = false;
+        }
+      }
+    } else if (lane == 4) {
+      if (Preferences.flashingLights) showSplitLight(1, 1.0, 0.2);
+    } else if (lane == 7) {
+      for (spr in splitAre) {
+        if (spr != null) spr.color = FlxColor.RED;
+      }
+      coolerHue = 0.0;
+      coolerText = !coolerText;
+    }
+  }
+"""
+    return fields, init, update, helpers
+
+
 def generate_song_scripts(shader_meta):
     out = SCRIPTS / "songs"
     out.mkdir(parents=True, exist_ok=True)
@@ -1572,6 +1714,13 @@ def generate_song_scripts(shader_meta):
             for ev in mc_events:
                 body.append("    " + json.dumps(ev) + ",")
             body.append("  ];")
+        split_fields = []
+        split_init = []
+        split_update = []
+        split_helpers = ""
+        if sid == "split-ex":
+            split_fields, split_init, split_update, split_helpers = build_split_ex_overlay_code()
+            body.extend(split_fields)
         body.append("")
         body.append("  public function new() {")
         body.append(f'    super("{sid}");')
@@ -1587,6 +1736,8 @@ def generate_song_scripts(shader_meta):
         if has_modchart:
             body.extend(setup_lines)
         body.append("    setupTitle();")
+        if split_init:
+            body.extend(split_init)
         body.append(cutscene_init_oncreate := generate_cutscene_oncreate(sid))
         body.append("  }")
         body.append("")
@@ -1599,6 +1750,8 @@ def generate_song_scripts(shader_meta):
         body.append("    updateSectionCamera();")
         body.append("    updateTitle(event.elapsed);")
         body.append("    updateSubtitle(event.elapsed);")
+        if split_update:
+            body.extend(split_update)
         body.append(cutscene_update := generate_cutscene_update(sid))
         body.append("  }")
         body.append("")
@@ -1638,6 +1791,8 @@ def generate_song_scripts(shader_meta):
         body.append("")
         # helpers
         body.append(build_helpers_hs(section_modes))
+        if split_helpers:
+            body.append(split_helpers)
         if sid == "ruckus":
             body.append(RUCKUS_EXTRA_HS)
         if sid == "boxing-match":
