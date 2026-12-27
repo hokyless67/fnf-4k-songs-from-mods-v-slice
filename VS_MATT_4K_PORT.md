@@ -71,10 +71,12 @@
    Sideloadly.
 
 Workflow собирает release-сборку v-slice под iOS (`lime build ios -release
--nosign`) на `macos-15` с Xcode, Haxe 4.3.7 и зависимостями из `hmm.json`.
+-nosign`) на `macos-26` с Xcode, Haxe 4.3.7 и зависимостями из `hmm.json`.
 Каталоги `assets` и `art` не хранятся в этом форке как submodule-gitlink,
 поэтому workflow клонирует публичные репозитории FunkinCrew на закреплённых
-коммитах (`Funkin.assets` — `724eba9d`, `Funkin.art` — `429ab72`). В конце
+коммитах (`Funkin.assets` — `724eba9d`, `Funkin.art` — `429ab72`). Нативные
+библиотеки Lime (`MacArm64/lime.ndll` и `iPhone/liblime.iphoneos-64.a`) собираются
+из исходников закреплённого форка Lime и кэшируются между запусками. В конце
 сборка проверяет `CFBundleIdentifier` (`dev.hokyless.vcm`), чтобы не получить
 IPA с чужим bundle id.
 

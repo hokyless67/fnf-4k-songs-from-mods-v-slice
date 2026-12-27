@@ -33,7 +33,7 @@ env:
 jobs:
   build-ios:
     name: Build unsigned IPA
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 240
     defaults:
       run:
@@ -76,6 +76,40 @@ jobs:
       - name: Build HXCPP tool
         run: |
           (cd .haxelib/hxcpp/git/tools/hxcpp && haxe compile.hxml)
+
+      - name: Restore cached Lime native binaries
+        id: cache-lime
+        uses: actions/cache/restore@v5
+        with:
+          path: .haxelib/lime/git/ndll
+          key: lime-ndll-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('hmm.json') }}
+
+      # A Lime git checkout has no prebuilt ndlls (Haxelib releases ship them).
+      # `lime rebuild` disables CFFI, so it can build the pinned fork's native
+      # libraries before any command needs MacArm64/lime.ndll.
+      - name: Build Lime native binaries for macOS and iOS
+        if: steps.cache-lime.outputs.cache-hit != 'true'
+        timeout-minutes: 90
+        run: |
+          set -euo pipefail
+          LIME_DIR=".haxelib/lime/git"
+
+          git -C "$LIME_DIR" submodule sync --recursive
+          git -C "$LIME_DIR" submodule update --init --recursive --depth 1 \
+            || git -C "$LIME_DIR" submodule update --init --recursive
+
+          haxelib run lime rebuild mac -arm64 -release
+          haxelib run lime rebuild ios -release
+
+          test -f "$LIME_DIR/ndll/MacArm64/lime.ndll"
+          test -f "$LIME_DIR/ndll/iPhone/liblime.iphoneos-64.a"
+
+      - name: Save cached Lime native binaries
+        if: steps.cache-lime.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: .haxelib/lime/git/ndll
+          key: lime-ndll-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('hmm.json') }}
 
       - name: Build iOS (unsigned)
         timeout-minutes: 180
