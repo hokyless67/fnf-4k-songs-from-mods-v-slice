@@ -72,16 +72,16 @@
 Чтобы модовая сборка **не перезаписала официальный FNF** из App Store, в
 `project.hxp` уже изменены метаданные iOS-приложения:
 
-- `PACKAGE_NAME = "com.hokyless67.fnfvsmatt"` (у официального FNF —
+- `PACKAGE_NAME = "dev.hokyless.vcm"` (у официального FNF —
   `me.funkin.fnf`; именно `CFBundleIdentifier` определяет, считается ли это
   той же самой установкой);
-- `TITLE_MOBILE = "VS Matt"` (подпись иконки на домашнем экране; необязательно,
+- `TITLE_MOBILE = "FNF VCM"` (подпись иконки на домашнем экране; необязательно,
   но так две версии не перепутать).
 
 Если собираете с подписью в Xcode, замените `IOS_TEAM_ID` на Team ID своей
 учётной записи Apple Developer. При установке unsigned IPA через Sideloadly
 подпись делает сам Sideloadly. У обновлённой модовой сборки должен оставаться
-тот же `com.hokyless67.fnfvsmatt`, чтобы новые версии заменяли только её.
+тот же `dev.hokyless.vcm`, чтобы новые версии заменяли только её.
 
 В `mods/vs-matt-4k/videos/videos/` лежат только 4 видео из мода (`Paths.videos()`
 в v-slice ищет их именно в `videos/videos/`); всё остальное — данные, скрипты,

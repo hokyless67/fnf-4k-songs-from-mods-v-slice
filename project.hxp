@@ -48,14 +48,14 @@ class Project extends HXProject
   /**
    * The game's name on mobile. Used as the title for the game on the home screen.
    */
-  static final TITLE_MOBILE:String = "VS Matt";
+  static final TITLE_MOBILE:String = "FNF VCM";
 
   /**
    * A package name used for identifying the app on various app stores.
    * Changed from "me.funkin.fnf" so the modded build installs alongside the
    * official FNF app instead of replacing it.
    */
-  static final PACKAGE_NAME:String = "com.hokyless67.fnfvsmatt";
+  static final PACKAGE_NAME:String = "dev.hokyless.vcm";
 
   /**
    * The name of the generated executable file.
