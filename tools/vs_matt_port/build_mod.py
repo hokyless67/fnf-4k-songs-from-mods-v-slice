@@ -1548,8 +1548,13 @@ def build_split_ex_overlay_code():
     fields.append("  var splitStageSprites:Array<FlxSprite> = [];")
     fields.append("  var splitMode:Bool = false;")
     fields.append("  var splitSoftMode:Bool = false;")
+    fields.append("  var splitCamMode:Bool = false;")
+    fields.append("  var splitExtraZoom:Bool = false;")
     fields.append("  var splitCurLight:Int = 0;")
     fields.append("  var splitStageLightness:Float = 1.0;")
+    fields.append("  var splitDefaultZoom:Float = 0.75;")
+    fields.append("  var splitFollowX:Float = 600.92;")
+    fields.append("  var splitFollowY:Float = 447.52;")
     fields.append("  var splitFxEvents:Array<Array<Dynamic>> = [")
     for i, (t, lane, kind) in enumerate(events):
         comma = "," if i < len(events) - 1 else ""
@@ -1560,13 +1565,17 @@ def build_split_ex_overlay_code():
     fields.append("  var coolerHue:Float = 0.0;")
 
     init = ["    initSplitEx();"]
-    update = ["    updateSplitEx(event.elapsed);"]
+    update = ["    updateSplitEx(event.elapsed);", "    updateSplitCamera();"]
     beat = ["    updateSplitModes(event.beat);"]
 
     helpers = r"""
   function initSplitEx():Void {
     var ps = PlayState.instance;
     if (ps == null) return;
+    ps.cameraZoomRate = 0;
+    splitDefaultZoom = 0.75;
+    splitFollowX = ps.cameraFollowPoint.x;
+    splitFollowY = ps.cameraFollowPoint.y;
     splitLights = [];
     for (i in 0...4) {
       var light = new FlxSprite(0, 0);
@@ -1665,21 +1674,22 @@ def build_split_ex_overlay_code():
     if (ps == null) return;
     if (lane == 0) {
       if (kind == "drop") {
-        // Camera/HUD zoom bump is handled by the Split EX camera step.
+        ps.camGame.zoom += 0.030;
+        ps.camHUD.zoom += 0.04;
       } else if (Preferences.flashingLights) {
         if (splitAre.length > 0) splitAre[0].visible = true;
         showSplitLight(0, 1.0, 0.2);
       }
     } else if (lane == 1) {
       if (kind == "drop") {
-        // splitCamMode toggle is handled by the Split EX camera step.
+        splitCamMode = !splitCamMode;
       } else if (Preferences.flashingLights) {
         if (splitAre.length > 1) splitAre[1].visible = true;
         showSplitLight(0, 1.0, 0.2);
       }
     } else if (lane == 2) {
       if (kind == "drop") {
-        // splitExtraZoom toggle is handled by the Split EX camera step.
+        splitExtraZoom = !splitExtraZoom;
       } else if (Preferences.flashingLights) {
         if (splitAre.length > 2) splitAre[2].visible = true;
         showSplitLight(0, 1.0, 0.2);
@@ -1720,9 +1730,43 @@ def build_split_ex_overlay_code():
     splitStageLightness = lightness;
   }
 
+  function updateSplitCamera():Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    ps.cameraZoomRate = 0;
+    var section:Int = Math.floor(Conductor.instance.currentStep / 16);
+    if (section >= 0 && section < sectionModes.length) {
+      var mustHit:Bool = sectionModes[section] == 0;
+      for (g in splitGlows) {
+        if (g != null) g.flipX = mustHit;
+      }
+      for (m in splitGlowsMirror) {
+        if (m != null) m.flipX = !mustHit;
+      }
+      if (splitCamMode) {
+        splitFollowX = 600.92;
+        splitFollowY = 447.52;
+      } else if (mustHit) {
+        splitFollowX = 790.36 + (splitFollowX - 790.36) * 0.1;
+        splitFollowY = 480.91 + (splitFollowY - 480.91) * 0.1;
+      } else {
+        splitFollowX = 295.92 + (splitFollowX - 295.92) * 0.1;
+        splitFollowY = 447.52 + (splitFollowY - 447.52) * 0.1;
+      }
+      ps.cameraFollowPoint.setPosition(splitFollowX, splitFollowY);
+    }
+    ps.camGame.zoom = splitDefaultZoom + (ps.camGame.zoom - splitDefaultZoom) * 0.95;
+    ps.camHUD.zoom = 1.0 + (ps.camHUD.zoom - 1.0) * 0.95;
+  }
+
   function updateSplitModes(beat:Int):Void {
     var ps = PlayState.instance;
     if (ps == null) return;
+
+    if (splitCamMode) {
+      splitDefaultZoom = 0.65;
+      if (splitExtraZoom) splitDefaultZoom = 0.75;
+    }
 
     if (Preferences.flashingLights && splitMode) {
       tintSplitStage(0.7);
@@ -1748,11 +1792,22 @@ def build_split_ex_overlay_code():
           FlxTween.tween(g, {alpha: 0.0}, 0.3, {ease: FlxEase.linear});
         }
       }
-      // splitCamMode mirror glow and camera zoom handled by the camera step.
+      if (!splitCamMode) {
+        splitDefaultZoom = 0.9;
+      } else if (splitCurLight >= 0 && splitCurLight < splitGlowsMirror.length) {
+        var mg = splitGlowsMirror[splitCurLight];
+        if (mg != null) {
+          mg.visible = true;
+          mg.alpha = 0.8;
+          FlxTween.tween(mg, {alpha: 0.0}, 0.3, {ease: FlxEase.linear});
+        }
+      }
+      ps.camGame.zoom += 0.030;
+      ps.camHUD.zoom += 0.04;
     } else if (!splitSoftMode) {
       if (splitStageLightness < 1.0) {
         tintSplitStage(1.0);
-        // defaultCamZoom = 0.75 handled by the camera step.
+        splitDefaultZoom = 0.75;
       }
     }
 
@@ -1771,11 +1826,18 @@ def build_split_ex_overlay_code():
           }
         }
       }
-      // defaultCamZoom = 0.75 and zoom bumps handled by the camera step.
+      splitDefaultZoom = 0.75;
+      ps.camGame.zoom += 0.030;
+      ps.camHUD.zoom += 0.04;
     } else if (!splitMode) {
       if (splitStageLightness < 1.0) {
         tintSplitStage(1.0);
       }
+    }
+
+    if (ps.camGame.zoom < 1.35 && beat % 4 == 0) {
+      ps.camGame.zoom += 0.015;
+      ps.camHUD.zoom += 0.03;
     }
   }
 """
