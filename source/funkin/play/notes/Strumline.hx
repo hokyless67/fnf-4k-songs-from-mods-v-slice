@@ -4,6 +4,7 @@ import flixel.util.FlxSignal.FlxTypedSignal;
 import flixel.FlxG;
 import funkin.play.notes.NoteVibrationsHandler.NoteStatus;
 import funkin.play.notes.notestyle.NoteStyle;
+import funkin.data.notestyle.NoteStyleRegistry;
 import flixel.group.FlxSpriteGroup;
 import flixel.group.FlxSpriteGroup.FlxTypedSpriteGroup;
 import flixel.tweens.FlxEase;
@@ -206,6 +207,12 @@ class Strumline extends FlxSpriteGroup
     super();
 
     this.isPlayer = isPlayer;
+    // Split EX uses separate opponent and player skins (Bob & Bosip: amor/bf).
+    if (!isPlayer && noteStyle != null && noteStyle.id == "split-ex")
+    {
+      var opponentStyle:Null<NoteStyle> = NoteStyleRegistry.instance.fetchEntry("split-ex-opponent");
+      if (opponentStyle != null) noteStyle = opponentStyle;
+    }
     this.noteStyle = noteStyle;
 
     this.strumlineNotes = new FlxTypedSpriteGroup<StrumlineNote>();
@@ -1076,6 +1083,7 @@ class Strumline extends FlxSpriteGroup
   public function playNoteSplash(direction:NoteDirection):Void
   {
     if (!showNotesplash) return;
+    if (noteStyle.id == "split-ex" || noteStyle.id == "split-ex-opponent") return;
     if (!noteStyle.isNoteSplashEnabled()) return;
 
     var splash:NoteSplash = this.constructNoteSplash();
@@ -1104,6 +1112,7 @@ class Strumline extends FlxSpriteGroup
   public function playNoteHoldCover(holdNote:SustainTrail):Void
   {
     if (!showNotesplash) return;
+    if (noteStyle.id == "split-ex" || noteStyle.id == "split-ex-opponent") return;
     if (!noteStyle.isHoldNoteCoverEnabled()) return;
 
     var cover:NoteHoldCover = this.constructNoteHoldCover();
@@ -1206,7 +1215,7 @@ class Strumline extends FlxSpriteGroup
       holdNoteSprite.missedNote = false;
       holdNoteSprite.hitNote = false;
       holdNoteSprite.visible = true;
-      holdNoteSprite.alpha = 1.0;
+      holdNoteSprite.alpha = (noteKindStyle.id == "split-ex" || noteKindStyle.id == "split-ex-opponent") ? 0.6 : 1.0;
 
       holdNoteSprite.x = this.x;
       holdNoteSprite.x += getXPos(DIRECTIONS[note.getDirection() % KEY_COUNT]);

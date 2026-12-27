@@ -288,6 +288,11 @@ class LoadingState extends MusicBeatSubState
         var noteStyle = NoteStyleRegistry.instance.fetchEntry(songDifficulty.noteStyle ?? '');
         if (noteStyle == null) noteStyle = NoteStyleRegistry.instance.fetchDefault();
         FunkinMemory.cacheNoteStyle(noteStyle);
+        if (noteStyle.id == "split-ex")
+        {
+          var opponentStyle = NoteStyleRegistry.instance.fetchEntry("split-ex-opponent");
+          if (opponentStyle != null) FunkinMemory.cacheNoteStyle(opponentStyle);
+        }
       }
 
       // TODO: This sucks lol.

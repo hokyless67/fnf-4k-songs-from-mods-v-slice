@@ -236,8 +236,8 @@ class SustainTrail extends FlxSprite
     || (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows
       && !funkin.mobile.input.ControlsHandler.hasExternalInputDevice) #end;
 
-    // alpha = 0.6;
-    alpha = 1.0;
+    // Bob & Bosip holds are drawn at 60% opacity.
+    alpha = (noteStyle.id == "split-ex" || noteStyle.id == "split-ex-opponent") ? 0.6 : 1.0;
     updateColorTransform();
 
     updateClipping();

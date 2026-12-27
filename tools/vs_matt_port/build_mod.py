@@ -330,7 +330,7 @@ def build_songs():
             chars["playerVocals"] = []
             play["characters"] = chars
             play["stage"] = chart_raw.get("stage") or "mainStage"
-            play["noteStyle"] = "funkin"
+            play["noteStyle"] = "split-ex" if sid == "split-ex" else "funkin"
             play["ratings"] = {v["difficulty"]: v["rating"]}
             play["album"] = None
             play["previewStart"] = 0
@@ -602,6 +602,96 @@ def _bob_copy_image(rel):
         return
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst)
+
+
+def build_split_ex_notestyles():
+    """Bob & Bosip note skins: player uses bf, opponent uses amor; holds are
+    repacked from Bob's separate piece/end sprites into v-slice's 8-column atlas."""
+    from PIL import Image
+
+    notes_src = BOB / "shared" / "images" / "notes"
+    notes_dst = IMAGES / "notes"
+    notes_dst.mkdir(parents=True, exist_ok=True)
+    colors = [
+        ("purple", "pruple end hold"),
+        ("blue", "blue hold end"),
+        ("green", "green hold end"),
+        ("red", "red hold end"),
+    ]
+
+    for skin in ("bf", "amor"):
+        for ext in (".png", ".xml"):
+            shutil.copy2(notes_src / f"{skin}{ext}", notes_dst / f"{skin}{ext}")
+
+        xr = ET.parse(notes_src / f"{skin}.xml").getroot()
+        subs = {e.attrib["name"]: e.attrib for e in xr.iter() if e.tag.split("}")[-1] == "SubTexture"}
+        atlas = Image.open(notes_src / f"{skin}.png").convert("RGBA")
+
+        sheet = Image.new("RGBA", (416, 87), (0, 0, 0, 0))
+        for d, (piece_key, end_key) in enumerate(colors):
+            pa = subs[piece_key + "0000"]
+            px, py, pw, ph = [int(pa[k]) for k in ("x", "y", "width", "height")]
+            piece = atlas.crop((px, py, px + pw, py + ph))
+            # Bob's piece is 50x44 with seamless vertical columns; stretch it to
+            # the full column height and drop the semi-transparent edge rows.
+            inner = piece.crop((0, 1, pw, ph - 1)).resize((52, 87), Image.LANCZOS)
+            sheet.paste(inner, (d * 104, 0))
+
+            ea = subs[end_key + "0000"]
+            ex, ey, ew, eh = [int(ea[k]) for k in ("x", "y", "width", "height")]
+            end = atlas.crop((ex, ey, ex + ew, ey + eh))
+            sheet.paste(end, (d * 104 + 52 + 1, 0))
+
+        sheet.save(notes_dst / f"split-hold-{skin}.png")
+
+    def strum_data():
+        out = OrderedDict()
+        for dir_name, dir_upper, note_dir in (
+            ("left", "LEFT", "purple"),
+            ("down", "DOWN", "blue"),
+            ("up", "UP", "green"),
+            ("right", "RIGHT", "red"),
+        ):
+            out[dir_name + "Static"] = {"prefix": "arrow" + dir_upper}
+            out[dir_name + "Press"] = {"prefix": dir_name + " press"}
+            out[dir_name + "Confirm"] = {"prefix": dir_name + " confirm"}
+            out[dir_name + "ConfirmHold"] = {"prefix": dir_name + " confirm"}
+        return out
+
+    for style_id, skin, name in (
+        ("split-ex", "bf", "Split EX (BF)"),
+        ("split-ex-opponent", "amor", "Split EX (Amor)"),
+    ):
+        assets = OrderedDict()
+        assets["note"] = OrderedDict([
+            ("assetPath", f"notes/{skin}"),
+            ("scale", 0.7),
+            ("data", OrderedDict([
+                ("left", {"prefix": "purple"}),
+                ("down", {"prefix": "blue"}),
+                ("up", {"prefix": "green"}),
+                ("right", {"prefix": "red"}),
+            ])),
+        ])
+        assets["noteStrumline"] = OrderedDict([
+            ("assetPath", f"notes/{skin}"),
+            ("scale", 0.7),
+            ("offsets", [0, 0]),
+            ("data", strum_data()),
+        ])
+        assets["holdNote"] = OrderedDict([
+            ("assetPath", f"notes/split-hold-{skin}"),
+            ("scale", 0.7),
+            ("data", OrderedDict()),
+        ])
+        style = OrderedDict([
+            ("version", "1.1.0"),
+            ("name", name),
+            ("author", "Bob & Bosip"),
+            ("fallback", "funkin"),
+            ("assets", assets),
+        ])
+        write_json(DATA / "notestyles" / f"{style_id}.json", style)
 
 
 def _bob_anim(name, prefix, offsets=None, loop=False, fps=24, indices=None):
@@ -2592,6 +2682,7 @@ def main():
     build_songs()
     copy_videos()
     char_info = convert_characters()
+    build_split_ex_notestyles()
     build_stages(char_info)
     build_levels()
     shader_meta = prepare_shaders()
