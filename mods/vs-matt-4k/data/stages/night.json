@@ -1,0 +1,260 @@
+{
+  "version": "1.0.2",
+  "name": "Night",
+  "cameraZoom": 0.75,
+  "directory": "",
+  "characters": {
+    "bf": {
+      "zIndex": 300,
+      "scale": 1,
+      "position": [
+        1153.5,
+        820
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ],
+      "scroll": [
+        1,
+        1
+      ]
+    },
+    "dad": {
+      "zIndex": 200,
+      "scale": 1,
+      "position": [
+        -45,
+        900
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ],
+      "scroll": [
+        1,
+        1
+      ]
+    },
+    "gf": {
+      "zIndex": 100,
+      "scale": 1,
+      "position": [
+        1108.5,
+        748
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ],
+      "scroll": [
+        0.95,
+        0.95
+      ]
+    }
+  },
+  "props": [
+    {
+      "zIndex": 10,
+      "danceEvery": 0,
+      "position": [
+        -970,
+        -580
+      ],
+      "scale": 0.8,
+      "name": "BG1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.3,
+        0.3
+      ],
+      "assetPath": "night/BG1",
+      "animations": []
+    },
+    {
+      "zIndex": 15,
+      "danceEvery": 0,
+      "position": [
+        -1240,
+        -650
+      ],
+      "scale": 0.5,
+      "name": "BG2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.6,
+        0.6
+      ],
+      "assetPath": "night/BG2",
+      "animations": []
+    },
+    {
+      "zIndex": 20,
+      "danceEvery": 0,
+      "position": [
+        818,
+        189
+      ],
+      "scale": 0.5,
+      "name": "bobsip",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.6,
+        0.6
+      ],
+      "assetPath": "night/bobsip",
+      "animations": [
+        {
+          "name": "idle",
+          "prefix": "bobsip",
+          "looped": false,
+          "frameRate": 24,
+          "offsets": [
+            0,
+            0
+          ]
+        }
+      ],
+      "startingAnimation": "idle"
+    },
+    {
+      "zIndex": 22,
+      "danceEvery": 0,
+      "position": [
+        -630,
+        -330
+      ],
+      "scale": 0.8,
+      "name": "BG3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        1,
+        1
+      ],
+      "assetPath": "night/BG3",
+      "animations": []
+    },
+    {
+      "zIndex": 24,
+      "danceEvery": 0,
+      "position": [
+        -1390,
+        -740
+      ],
+      "scale": 0.6,
+      "name": "BG4",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        1,
+        1
+      ],
+      "assetPath": "night/BG4",
+      "animations": []
+    },
+    {
+      "zIndex": 60,
+      "danceEvery": 0,
+      "position": [
+        -34,
+        90
+      ],
+      "scale": 1.4,
+      "name": "pixelthing",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        1,
+        1
+      ],
+      "assetPath": "night/pixelthing",
+      "animations": [
+        {
+          "name": "idle",
+          "prefix": "pixelthing",
+          "looped": true,
+          "frameRate": 24,
+          "offsets": [
+            0,
+            0
+          ]
+        }
+      ],
+      "startingAnimation": "idle"
+    },
+    {
+      "zIndex": 70,
+      "danceEvery": 0,
+      "position": [
+        115,
+        166
+      ],
+      "scale": 1,
+      "name": "pc",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        1,
+        1
+      ],
+      "assetPath": "night/pc",
+      "animations": [
+        {
+          "name": "idle",
+          "prefix": "PC idle",
+          "looped": false,
+          "frameRate": 24,
+          "offsets": [
+            0,
+            0
+          ]
+        },
+        {
+          "name": "singUP",
+          "prefix": "PC Note UP",
+          "looped": false,
+          "frameRate": 24,
+          "offsets": [
+            0,
+            0
+          ]
+        },
+        {
+          "name": "singDOWN",
+          "prefix": "PC Note DOWN",
+          "looped": false,
+          "frameRate": 24,
+          "offsets": [
+            0,
+            0
+          ]
+        },
+        {
+          "name": "singLEFT",
+          "prefix": "PC Note LEFT",
+          "looped": false,
+          "frameRate": 24,
+          "offsets": [
+            0,
+            0
+          ]
+        },
+        {
+          "name": "singRIGHT",
+          "prefix": "PC Note RIGHT",
+          "looped": false,
+          "frameRate": 24,
+          "offsets": [
+            0,
+            0
+          ]
+        }
+      ],
+      "startingAnimation": "idle"
+    }
+  ]
+}

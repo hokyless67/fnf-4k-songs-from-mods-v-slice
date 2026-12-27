@@ -1,0 +1,26 @@
+// Night stage (Split EX).
+import funkin.play.PlayState;
+import funkin.play.stage.Stage;
+
+class NightStage extends Stage
+{
+  public function new()
+  {
+    super("night");
+  }
+
+  override function buildStage():Void
+  {
+    super.buildStage();
+    var ps = PlayState.instance;
+    if (ps != null && ps.currentDifficulty == "ex")
+    {
+      var bobsip = getNamedProp("bobsip");
+      if (bobsip != null)
+      {
+        bobsip.visible = false;
+        bobsip.alpha = 0;
+      }
+    }
+  }
+}

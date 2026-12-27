@@ -1,0 +1,145 @@
+{
+  "version": "1.0.2",
+  "name": "bf-night-ex",
+  "renderType": "sparrow",
+  "assetPath": "characters/extra/BoyFriend_Assets_EX_night",
+  "scale": 1,
+  "healthIcon": {
+    "id": "bf"
+  },
+  "flipX": true,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    0,
+    0
+  ],
+  "singTime": 4,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "bf_idle_fdg instance",
+      "offsets": [
+        -5,
+        0
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "bf_up instance",
+      "offsets": [
+        -29,
+        27
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "bf_down instance",
+      "offsets": [
+        -10,
+        -50
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "bf_left instance",
+      "offsets": [
+        12,
+        -6
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "bf_right instance",
+      "offsets": [
+        -38,
+        -7
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUPmiss",
+      "prefix": "bf_up_miss instance",
+      "offsets": [
+        -29,
+        27
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWNmiss",
+      "prefix": "bf_down_miss instance",
+      "offsets": [
+        -11,
+        -19
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFTmiss",
+      "prefix": "bf_left_miss instance",
+      "offsets": [
+        12,
+        24
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHTmiss",
+      "prefix": "bf_right_miss instance",
+      "offsets": [
+        -30,
+        21
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "firstDeath",
+      "prefix": "bf_gameover_1 instance",
+      "offsets": [
+        37,
+        11
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "deathLoop",
+      "prefix": "bf_gameover_2 instance",
+      "offsets": [
+        37,
+        5
+      ],
+      "looped": true,
+      "frameRate": 24
+    },
+    {
+      "name": "deathConfirm",
+      "prefix": "bf_gameover_3 instance",
+      "offsets": [
+        37,
+        69
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

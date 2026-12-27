@@ -1,0 +1,85 @@
+{
+  "version": "1.0.2",
+  "name": "amorex",
+  "renderType": "sparrow",
+  "assetPath": "characters/extra/amorex",
+  "scale": 1,
+  "healthIcon": {
+    "id": "matt"
+  },
+  "flipX": false,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    0,
+    0
+  ],
+  "singTime": 4,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "Amor idle dance",
+      "offsets": [
+        0,
+        0
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "Amor Sing Note UP",
+      "offsets": [
+        5,
+        41
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "Amor Sing Note DOWN",
+      "offsets": [
+        -23,
+        -22
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "Amor Sing Note LEFT",
+      "offsets": [
+        24,
+        2
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "Amor Sing Note RIGHT",
+      "offsets": [
+        -11,
+        2
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "drop",
+      "prefix": "Amor drop",
+      "offsets": [
+        138,
+        94
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

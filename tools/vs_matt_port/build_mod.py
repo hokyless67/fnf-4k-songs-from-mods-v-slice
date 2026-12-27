@@ -148,7 +148,7 @@ ICON_FILES = {
     "wgbf": "wgbf.png", "gf": None,
 }
 
-STAGES = ["arenanew", "arenawg", "boxingnightnew", "eclipsewg"]
+STAGES = ["arenanew", "arenawg", "boxingnightnew", "eclipsewg", "night"]
 FINAL_OBJECT_NAMES = []  # populated by build_stages(), injected into the eclipsewg stage script
 FINAL_OBJECT_DATA = []  # [name, group, x, y] for every eclipsewg final-phase object
 # Characters used as the player (Boyfriend). v-slice stores the same `flipX` flag
@@ -588,8 +588,99 @@ def convert_characters():
             shutil.copy2(sp, icons_out / f"icon-{icon_id}.png")
         else:
             print("  WARN missing icon", sp)
+    # Bob & Bosip Split EX cast (not part of the PSYCH VS Matt source tree).
+    info.update(convert_bob_ex_characters())
     print(f"[characters] {len(info)} converted")
     return info
+
+
+def _bob_copy_image(rel):
+    src = BOB / "shared" / "images" / rel
+    dst = IMAGES / rel
+    if not src.exists():
+        print("  WARN missing Bob & Bosip image", src)
+        return
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dst)
+
+
+def _bob_anim(name, prefix, offsets=None, loop=False, fps=24, indices=None):
+    a = OrderedDict()
+    a["name"] = name
+    a["prefix"] = prefix
+    a["offsets"] = [num(offsets[0]) if offsets else 0, num(offsets[1]) if offsets else 0]
+    a["looped"] = loop
+    a["frameRate"] = fps
+    if indices:
+        a["frameIndices"] = indices
+    return a
+
+
+def _bob_character(cid, asset_path, animations, starting, icon_id, flip_x=False):
+    cd = OrderedDict()
+    cd["version"] = "1.0.2"
+    cd["name"] = cid
+    cd["renderType"] = "sparrow"
+    cd["assetPath"] = asset_path
+    cd["scale"] = 1
+    cd["healthIcon"] = {"id": icon_id}
+    cd["flipX"] = flip_x
+    cd["offsets"] = [0, 0]
+    cd["cameraOffsets"] = [0, 0]
+    cd["singTime"] = 4
+    cd["danceEvery"] = 2.0
+    cd["isPixel"] = False
+    cd["startingAnimation"] = starting
+    cd["animations"] = animations
+    write_json(DATA / "characters" / f"{cid}.json", cd)
+
+
+def convert_bob_ex_characters():
+    # bf-night-ex: real atlas symbols are bf_idle_fdg / bf_{left,right,up,down}[_miss].
+    _bob_copy_image("characters/extra/BoyFriend_Assets_EX_night.png")
+    _bob_copy_image("characters/extra/BoyFriend_Assets_EX_night.xml")
+    bf_anims = [
+        _bob_anim("idle", "bf_idle_fdg instance", [-5, 0], False),
+        _bob_anim("singUP", "bf_up instance", [-29, 27], False),
+        _bob_anim("singDOWN", "bf_down instance", [-10, -50], False),
+        _bob_anim("singLEFT", "bf_left instance", [12, -6], False),
+        _bob_anim("singRIGHT", "bf_right instance", [-38, -7], False),
+        _bob_anim("singUPmiss", "bf_up_miss instance", [-29, 27], False),
+        _bob_anim("singDOWNmiss", "bf_down_miss instance", [-11, -19], False),
+        _bob_anim("singLEFTmiss", "bf_left_miss instance", [12, 24], False),
+        _bob_anim("singRIGHTmiss", "bf_right_miss instance", [-30, 21], False),
+        _bob_anim("firstDeath", "bf_gameover_1 instance", [37, 11], False),
+        _bob_anim("deathLoop", "bf_gameover_2 instance", [37, 5], True),
+        _bob_anim("deathConfirm", "bf_gameover_3 instance", [37, 69], False),
+    ]
+    _bob_character("bf-night-ex", "characters/extra/BoyFriend_Assets_EX_night", bf_anims, "idle", "bf", True)
+
+    # gf-night-ex: atlas has 30 frames (indices 0..29). The original's 30 entry in
+    # danceLeft refers to a frame that does not exist in this atlas, so clamp it.
+    _bob_copy_image("characters/extra/GF_ass_sets_outfit_with_bb.png")
+    _bob_copy_image("characters/extra/GF_ass_sets_outfit_with_bb.xml")
+    gf_prefix = "GF Dancing Beat EX instance 1"
+    gf_anims = [
+        _bob_anim("sad", gf_prefix, [0, 0], False, indices=[0]),
+        _bob_anim("danceLeft", gf_prefix, [0, 0], False, indices=list(range(0, 15))),
+        _bob_anim("danceRight", gf_prefix, [0, 0], False, indices=list(range(15, 30))),
+    ]
+    _bob_character("gf-night-ex", "characters/extra/GF_ass_sets_outfit_with_bb", gf_anims, "danceRight", "gf")
+
+    # amorex: Kade declared `amor ... big` prefixes, but the shipped amorex.xml uses
+    # `Amor idle dance` / `Amor Sing Note *` / `Amor drop`.
+    _bob_copy_image("characters/extra/amorex.png")
+    _bob_copy_image("characters/extra/amorex.xml")
+    amor_anims = [
+        _bob_anim("idle", "Amor idle dance", [0, 0], False),
+        _bob_anim("singUP", "Amor Sing Note UP", [5, 41], False),
+        _bob_anim("singDOWN", "Amor Sing Note DOWN", [-23, -22], False),
+        _bob_anim("singLEFT", "Amor Sing Note LEFT", [24, 2], False),
+        _bob_anim("singRIGHT", "Amor Sing Note RIGHT", [-11, 2], False),
+        _bob_anim("drop", "Amor drop", [138, 94], False),
+    ]
+    _bob_character("amorex", "characters/extra/amorex", amor_anims, "idle", "matt")
+    return {"bf-night-ex": {}, "gf-night-ex": {}, "amorex": {}}
 
 
 # ---------------------------------------------------------------------------
@@ -811,6 +902,63 @@ def build_stages(char_info):
     st["props"] = props
     write_json(stage_out / "eclipsewg.json", st)
     STAGE_ANCHORS["eclipsewg"] = {"bf": j["boyfriend"], "dad": j["opponent"], "gf": j["girlfriend"]}
+
+    # ---------------- night (Bob & Bosip Split EX) ----------------
+    for fn in (
+        "BG1.png", "BG2.png", "BG3.png", "BG4.png",
+        "bobsip.png", "bobsip.xml", "pixelthing.png", "pixelthing.xml",
+        "pc.png", "pc.xml",
+        "light0.png", "light1.png", "light2.png", "light3.png",
+        "Glow0.png", "Glow1.png", "Glow2.png", "Glow3.png",
+    ):
+        _bob_copy_image("night/" + fn)
+    for fn in ("ARE.png", "YOU.png", "READY.png"):
+        _bob_copy_image(fn)
+    night_props = [
+        # Kade: BG1(-970,-580) scale .8 scroll .3; BG2(-1240,-650) scale .5 scroll .6;
+        # bobsip(818,189) scale .5 scroll .6; BG3(-630,-330) scale .8;
+        # BG4(-1390,-740) scale .6; pixelthing(-34,90) scale 1.4; pc at (115,166).
+        stage_prop("BG1", "night/BG1", (-970, -580), (0.3, 0.3), 0.8, 10),
+        stage_prop("BG2", "night/BG2", (-1240, -650), (0.6, 0.6), 0.5, 15),
+        stage_prop("bobsip", "night/bobsip", (818, 189), (0.6, 0.6), 0.5, 20,
+                   anims=[anim_def("idle", "bobsip", 24, False)], starting="idle"),
+        stage_prop("BG3", "night/BG3", (-630, -330), (1.0, 1.0), 0.8, 22),
+        stage_prop("BG4", "night/BG4", (-1390, -740), (1.0, 1.0), 0.6, 24),
+        stage_prop("pixelthing", "night/pixelthing", (-34, 90), (1.0, 1.0), 1.4, 60,
+                   anims=[anim_def("idle", "pixelthing", 24, True)], starting="idle"),
+        stage_prop("pc", "night/pc", (115, 166), (1.0, 1.0), 1.0, 70,
+                   anims=[
+                       anim_def("idle", "PC idle", 24, False),
+                       anim_def("singUP", "PC Note UP", 24, False),
+                       anim_def("singDOWN", "PC Note DOWN", 24, False),
+                       anim_def("singLEFT", "PC Note LEFT", 24, False),
+                       anim_def("singRIGHT", "PC Note RIGHT", 24, False),
+                   ], starting="idle"),
+    ]
+    night_chars = OrderedDict()
+    # Kade positions after the night-stage repositioning:
+    # BF (770+191, 450-20); GF (400+300-30, 130-50-40); Dad (100-370, 100).
+    # Feet coordinates: (x + frameWidth/2, y + frameHeight).
+    night_chars["bf"] = OrderedDict([
+        ("zIndex", 300), ("scale", 1), ("position", [1153.5, 820]),
+        ("cameraOffsets", [0, 0]), ("scroll", [1, 1]),
+    ])
+    night_chars["dad"] = OrderedDict([
+        ("zIndex", 200), ("scale", 1), ("position", [-45, 900]),
+        ("cameraOffsets", [0, 0]), ("scroll", [1, 1]),
+    ])
+    night_chars["gf"] = OrderedDict([
+        ("zIndex", 100), ("scale", 1), ("position", [1108.5, 748]),
+        ("cameraOffsets", [0, 0]), ("scroll", [0.95, 0.95]),
+    ])
+    st = OrderedDict()
+    st["version"] = "1.0.2"
+    st["name"] = "Night"
+    st["cameraZoom"] = 0.75
+    st["directory"] = ""
+    st["characters"] = night_chars
+    st["props"] = night_props
+    write_json(stage_out / "night.json", st)
 
     # copy stage assets referenced directly by scripts (BMWG death sounds not needed)
     print("[stages] built", len(STAGES), "stages;", len(final_objs), "eclipse final objects")
@@ -2108,7 +2256,37 @@ def generate_stage_scripts():
     write_text(out / "arenawg.hxc", ARENAWG_STAGE_HS)
     ecl_hs = ECLIPSEWG_STAGE_HS.replace("__FINAL_DATA__", json.dumps(FINAL_OBJECT_DATA))
     write_text(out / "eclipsewg.hxc", ecl_hs)
+    write_text(out / "night.hxc", NIGHT_STAGE_HS)
     print("[scripts] stage scripts written")
+
+
+NIGHT_STAGE_HS = r"""// Night stage (Split EX).
+import funkin.play.PlayState;
+import funkin.play.stage.Stage;
+
+class NightStage extends Stage
+{
+  public function new()
+  {
+    super("night");
+  }
+
+  override function buildStage():Void
+  {
+    super.buildStage();
+    var ps = PlayState.instance;
+    if (ps != null && ps.currentDifficulty == "ex")
+    {
+      var bobsip = getNamedProp("bobsip");
+      if (bobsip != null)
+      {
+        bobsip.visible = false;
+        bobsip.alpha = 0;
+      }
+    }
+  }
+}
+"""
 
 
 ARENANEW_STAGE_HS = r"""// Crowd bop behavior for arenanew
