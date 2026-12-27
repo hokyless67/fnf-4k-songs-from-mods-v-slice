@@ -128,7 +128,7 @@ SONGS = [
         "default": {
             "root": BOB, "folder": "split", "chart": "split-ex.json", "audio": "split",
             "inst": "InstEX.ogg", "voices": "VoicesEX.ogg",
-            "difficulty": "ex", "rating": 9, "songName": "Split EX",
+            "difficulty": "hard", "rating": 9, "songName": "Split EX",
             "scripts": "split-ex",
         },
         "variations": {},
@@ -996,7 +996,24 @@ def build_levels():
         lv["songs"] = songs
         lv["background"] = bg
         write_json(levels_out / f"{lid}.json", lv)
-    print("[levels] built", len(specs), "freeplay levels")
+    # Split EX is a bonus Freeplay entry, not a Story week. Freeplay iterates
+    # every level regardless of `visible`, while StoryMenu hides it.
+    split_title_src = BOB / "images" / "freeplay" / "text" / "splitTitle.png"
+    if split_title_src.exists():
+        shutil.copy2(split_title_src, titles / "splitex.png")
+    else:
+        print("  WARN missing split title", split_title_src)
+    lv = OrderedDict()
+    lv["version"] = "1.0.2"
+    lv["name"] = "Split EX"
+    lv["capsule"] = {"name": "SPLIT EX"}
+    lv["titleAsset"] = "storymenu/titles/splitex"
+    lv["props"] = []
+    lv["visible"] = False
+    lv["songs"] = ["split-ex"]
+    lv["background"] = "#9271FD"
+    write_json(levels_out / "vs-matt-split-ex.json", lv)
+    print("[levels] built", len(specs) + 1, "freeplay levels")
 
 
 # ---------------------------------------------------------------------------
@@ -2274,15 +2291,13 @@ class NightStage extends Stage
   override function buildStage():Void
   {
     super.buildStage();
-    var ps = PlayState.instance;
-    if (ps != null && ps.currentDifficulty == "ex")
+    // Split EX only ships in its EX form, so the small animated bobsip prop
+    // (hidden in Kade's EX difficulty) is always excluded.
+    var bobsip = getNamedProp("bobsip");
+    if (bobsip != null)
     {
-      var bobsip = getNamedProp("bobsip");
-      if (bobsip != null)
-      {
-        bobsip.visible = false;
-        bobsip.alpha = 0;
-      }
+      bobsip.visible = false;
+      bobsip.alpha = 0;
     }
   }
 }

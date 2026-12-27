@@ -1,11 +1,11 @@
 {
   "version": "2.0.0",
   "scrollSpeed": {
-    "ex": 3
+    "hard": 3
   },
   "events": [],
   "notes": {
-    "ex": [
+    "hard": [
       {
         "t": 1588.2353,
         "d": 4,

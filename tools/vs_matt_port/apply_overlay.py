@@ -35,6 +35,9 @@ CLEARED_DIRS = [
     "preload/images/storymenu/titles",
     "preload/images/storymenu/props",
     "preload/images/freeplay/icons",
+    # Scripted vanilla level wrappers instantiate on registry load and read the
+    # removed level JSON above, throwing at startup if left in the build.
+    "preload/scripts/levels",
 ] + VANILLA_LEVEL_DIRS
 
 # mod directory -> assets directory

@@ -6,7 +6,7 @@
   "offsets": {},
   "playData": {
     "difficulties": [
-      "ex"
+      "hard"
     ],
     "characters": {
       "player": "bf-night-ex",
@@ -19,7 +19,7 @@
     "stage": "night",
     "noteStyle": "funkin",
     "ratings": {
-      "ex": 9
+      "hard": 9
     },
     "album": null,
     "previewStart": 0,

@@ -280,6 +280,13 @@ class FreeplayState extends MusicBeatSubState
 
     currentVariation = rememberedVariation;
     currentDifficulty = rememberedDifficulty;
+    // Modded song sets can omit the vanilla `normal` difficulty. Fall back to
+    // an actually available difficulty so the initial Freeplay list is not empty.
+    var availableDifficulties:Array<String> = SongRegistry.instance.listAllDifficulties(currentCharacterId) ?? Constants.DEFAULT_DIFFICULTY_LIST_FULL;
+    if (!availableDifficulties.contains(currentDifficulty) && availableDifficulties.length > 0)
+    {
+      currentDifficulty = availableDifficulties[0];
+    }
     styleData = FreeplayStyleRegistry.instance.fetchEntry(currentCharacter.getFreeplayStyleID());
     rememberedCharacterId = currentCharacter?.id ?? Constants.DEFAULT_CHARACTER;
 

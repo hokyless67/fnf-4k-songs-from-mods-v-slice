@@ -12,15 +12,13 @@ class NightStage extends Stage
   override function buildStage():Void
   {
     super.buildStage();
-    var ps = PlayState.instance;
-    if (ps != null && ps.currentDifficulty == "ex")
+    // Split EX only ships in its EX form, so the small animated bobsip prop
+    // (hidden in Kade's EX difficulty) is always excluded.
+    var bobsip = getNamedProp("bobsip");
+    if (bobsip != null)
     {
-      var bobsip = getNamedProp("bobsip");
-      if (bobsip != null)
-      {
-        bobsip.visible = false;
-        bobsip.alpha = 0;
-      }
+      bobsip.visible = false;
+      bobsip.alpha = 0;
     }
   }
 }

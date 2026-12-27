@@ -1,0 +1,14 @@
+{
+  "version": "1.0.2",
+  "name": "Split EX",
+  "capsule": {
+    "name": "SPLIT EX"
+  },
+  "titleAsset": "storymenu/titles/splitex",
+  "props": [],
+  "visible": false,
+  "songs": [
+    "split-ex"
+  ],
+  "background": "#9271FD"
+}
