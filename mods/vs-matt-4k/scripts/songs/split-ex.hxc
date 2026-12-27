@@ -54,6 +54,13 @@ class SplitExSong extends Song
   var initialized:Bool = false;
   var splitAre:Array<FlxSprite> = [];
   var splitLights:Array<FlxSprite> = [];
+  var splitGlows:Array<FlxSprite> = [];
+  var splitGlowsMirror:Array<FlxSprite> = [];
+  var splitStageSprites:Array<FlxSprite> = [];
+  var splitMode:Bool = false;
+  var splitSoftMode:Bool = false;
+  var splitCurLight:Int = 0;
+  var splitStageLightness:Float = 1.0;
   var splitFxEvents:Array<Array<Dynamic>> = [
     [22588.235294, 0, "normal"],
     [22941.176471, 1, "normal"],
@@ -216,6 +223,11 @@ class SplitExSong extends Song
     super.onStepHit(event);
     onCameraStep(event.step);
 
+  }
+
+  override function onBeatHit(event:SongTimeScriptEvent):Void {
+    super.onBeatHit(event);
+    updateSplitModes(event.beat);
   }
 
   override function onSongStart(event:ScriptEvent):Void {
@@ -621,6 +633,39 @@ class SplitExSong extends Song
       ps.add(light);
       splitLights.push(light);
     }
+    splitGlows = [];
+    splitGlowsMirror = [];
+    for (i in 0...4) {
+      var glow = new FlxSprite(0, 0);
+      glow.loadGraphic(Paths.image("night/Glow" + i));
+      glow.scrollFactor.set(0, 0);
+      glow.cameras = [ps.camHUD];
+      glow.visible = false;
+      glow.updateHitbox();
+      glow.antialiasing = true;
+      glow.zIndex = 510;
+      ps.add(glow);
+      splitGlows.push(glow);
+
+      var glow2 = new FlxSprite(0, 0);
+      glow2.loadGraphic(Paths.image("night/Glow" + i));
+      glow2.scrollFactor.set(0, 0);
+      glow2.cameras = [ps.camHUD];
+      glow2.visible = false;
+      glow2.updateHitbox();
+      glow2.antialiasing = true;
+      glow2.zIndex = 515;
+      ps.add(glow2);
+      splitGlowsMirror.push(glow2);
+    }
+    splitStageSprites = [];
+    if (ps.currentStage != null) {
+      var stageNames:Array<String> = ["BG1", "BG2", "BG3", "BG4"];
+      for (n in stageNames) {
+        var prop = ps.currentStage.getNamedProp(n);
+        if (prop != null) splitStageSprites.push(prop);
+      }
+    }
     splitAre = [];
     var names:Array<String> = ["ARE", "YOU", "READY"];
     for (i in 0...3) {
@@ -702,12 +747,88 @@ class SplitExSong extends Song
       }
     } else if (lane == 4) {
       if (Preferences.flashingLights) showSplitLight(1, 1.0, 0.2);
+    } else if (lane == 5) {
+      splitMode = !splitMode;
+    } else if (lane == 6) {
+      splitSoftMode = !splitSoftMode;
     } else if (lane == 7) {
       for (spr in splitAre) {
         if (spr != null) spr.color = FlxColor.RED;
       }
       coolerHue = 0.0;
       coolerText = !coolerText;
+    }
+  }
+
+  function hideSplitGroup(arr:Array<FlxSprite>):Void {
+    for (spr in arr) {
+      if (spr != null) spr.visible = false;
+    }
+  }
+
+  function tintSplitStage(lightness:Float):Void {
+    for (spr in splitStageSprites) {
+      if (spr != null) spr.color = FlxColor.fromHSL(0.0, 0.0, lightness, 1.0);
+    }
+    splitStageLightness = lightness;
+  }
+
+  function updateSplitModes(beat:Int):Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+
+    if (Preferences.flashingLights && splitMode) {
+      tintSplitStage(0.7);
+      hideSplitGroup(splitLights);
+      hideSplitGroup(splitGlows);
+      hideSplitGroup(splitGlowsMirror);
+
+      splitCurLight++;
+      if (splitCurLight > splitLights.length - 1) splitCurLight = 0;
+      if (splitCurLight >= 0 && splitCurLight < splitLights.length) {
+        var l = splitLights[splitCurLight];
+        if (l != null) {
+          l.visible = true;
+          l.alpha = 1.0;
+          FlxTween.tween(l, {alpha: 0.0}, 0.3, {ease: FlxEase.linear});
+        }
+      }
+      if (splitCurLight >= 0 && splitCurLight < splitGlows.length) {
+        var g = splitGlows[splitCurLight];
+        if (g != null) {
+          g.visible = true;
+          g.alpha = 0.8;
+          FlxTween.tween(g, {alpha: 0.0}, 0.3, {ease: FlxEase.linear});
+        }
+      }
+      // splitCamMode mirror glow and camera zoom handled by the camera step.
+    } else if (!splitSoftMode) {
+      if (splitStageLightness < 1.0) {
+        tintSplitStage(1.0);
+        // defaultCamZoom = 0.75 handled by the camera step.
+      }
+    }
+
+    if (Preferences.flashingLights && splitSoftMode) {
+      tintSplitStage(0.8);
+      if (beat % 2 == 0) {
+        hideSplitGroup(splitLights);
+        splitCurLight++;
+        if (splitCurLight > splitLights.length - 1) splitCurLight = 0;
+        if (splitCurLight >= 0 && splitCurLight < splitLights.length) {
+          var l2 = splitLights[splitCurLight];
+          if (l2 != null) {
+            l2.visible = true;
+            l2.alpha = 0.8;
+            FlxTween.tween(l2, {alpha: 0.0}, 0.3, {ease: FlxEase.linear});
+          }
+        }
+      }
+      // defaultCamZoom = 0.75 and zoom bumps handled by the camera step.
+    } else if (!splitMode) {
+      if (splitStageLightness < 1.0) {
+        tintSplitStage(1.0);
+      }
     }
   }
 
