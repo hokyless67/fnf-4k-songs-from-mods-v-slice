@@ -35,6 +35,11 @@ FONTS = PRE / "fonts"
 
 GEN_BY = "VS Matt 4K v-slice port"
 SPARROW_CACHE = {}
+ATLAS_CACHE = {}
+CHAR_PSYCH_CAM_X = {}
+CHAR_PSYCH_CAM_Y = {}
+CHAR_SRC_POS = {}
+STAGE_ANCHORS = {}
 
 
 # ---------------------------------------------------------------------------
@@ -378,15 +383,49 @@ def sparrow_idle_info(atlas_path, idle_prefix):
     return res
 
 
+def sparrow_frame0_source_size(atlas_path):
+    """Psych sets Character.width/height from the first SubTexture in XML order."""
+    xml_path = Path(str(atlas_path) + ".xml")
+    root = ET.parse(xml_path).getroot()
+    for el in root.iter():
+        if el.tag.split("}")[-1] != "SubTexture":
+            continue
+        a = el.attrib
+        return float(a.get("frameWidth") or a.get("width") or 0), float(a.get("frameHeight") or a.get("height") or 0)
+    return 0.0, 0.0
+
+
+def atlas_loaded(folder):
+    key = str(folder)
+    if key not in ATLAS_CACHE:
+        ATLAS_CACHE[key] = ab.load_atlas(key)
+    return ATLAS_CACHE[key]
+
+
 def atlas_symbol_bounds(folder, symbol):
-    aj, syms, sprites = ab.load_atlas(str(folder))
+    aj, syms, sprites = atlas_loaded(folder)
+    if not symbol:
+        return None
+    # Root timeline ("AN.SN") is also registered as a symbol by FlxAnimate; characters like
+    # mattRuckus1/2 animate the root timeline itself (their animation name is AN.SN).
+    root_name = aj.get("AN", {}).get("SN")
+    if root_name and symbol == root_name:
+        return ab.timeline_bounds(aj["AN"].get("TL", {}), [1, 0, 0, 1, 0, 0], syms, sprites)
     sym = syms.get(symbol)
     if sym is None:
         # try case-insensitive / contains
         for k, v in syms.items():
-            if k and symbol and (k.lower() == symbol.lower()):
+            if k and (k.lower() == symbol.lower()):
                 sym = v
                 break
+    if sym is None and root_name:
+        # Psych's addBySymbol matches by prefix (startsWith) across the symbol dictionary.
+        candidates = list(syms.keys()) + [root_name]
+        for k in candidates:
+            if k and k.startswith(symbol):
+                if k == root_name:
+                    return ab.timeline_bounds(aj["AN"].get("TL", {}), [1, 0, 0, 1, 0, 0], syms, sprites)
+                return ab.timeline_bounds(syms[k].get("TL", {}), [1, 0, 0, 1, 0, 0], syms, sprites)
     if sym is None:
         return None
     return ab.timeline_bounds(sym.get("TL", {}), [1, 0, 0, 1, 0, 0], syms, sprites)
@@ -407,6 +446,9 @@ def convert_characters():
         img_dir = src_images / image
         is_atlas = (img_dir / "Animation.json").exists()
         render_type = "animateatlas" if is_atlas else "sparrow"
+        scale = float(src.get("scale", 1) or 1)
+        src_pos = src.get("position") or [0, 0]
+        CHAR_SRC_POS[cid] = [float(src_pos[0]), float(src_pos[1])]
         anims = []
         anim_by_name = {}
         idle_offsets = [0.0, 0.0]
@@ -416,22 +458,33 @@ def convert_characters():
             anim_name = str(a.get("anim", ""))
             prefix = str(a.get("name", ""))
             offs = a.get("offsets") or [0, 0]
+            px_off, py_off = float(offs[0]), float(offs[1])
+            if is_atlas:
+                # Psych's FlxAnimate draws the symbol at (x - offset + scale * symbolBounds),
+                # while v-slice's FlxAnimate normalizes the symbol bounds to (0, 0) and applies
+                # `offset` scaled by sprite scale. Convert so both render at the same place.
+                b = atlas_symbol_bounds(img_dir, prefix)
+                bx = b[0] if b else 0.0
+                by = b[1] if b else 0.0
+                conv_off = [px_off / scale - bx, py_off / scale - by]
+            else:
+                conv_off = [px_off, py_off]
             rec = OrderedDict()
             rec["name"] = anim_name
             rec["prefix"] = prefix
             if is_atlas:
                 # Psych's atlas characters reference animation *symbols* (e.g. "MattPoses/matt idle").
                 rec["animType"] = "symbol"
-            rec["offsets"] = [num(offs[0]), num(offs[1])]
+            rec["offsets"] = [num(round(conv_off[0], 4)), num(round(conv_off[1], 4))]
             rec["looped"] = bool(a.get("loop", False))
             rec["frameRate"] = a.get("fps", 24)
             indices = a.get("indices") or []
             if indices:
                 rec["frameIndices"] = [int(x) for x in indices]
             anims.append(rec)
-            anim_by_name[anim_name] = (prefix, offs, indices)
+            anim_by_name[anim_name] = (prefix, conv_off, indices)
             if anim_name == "idle":
-                idle_offsets = [float(offs[0]), float(offs[1])]
+                idle_offsets = [conv_off[0], conv_off[1]]
                 idle_prefix = prefix
         if "danceLeft" not in anim_by_name and "idle" not in anim_by_name and anims:
             # v-slice's Bopper.dance() always tries `idle` on spawn; alias it to the first
@@ -458,14 +511,15 @@ def convert_characters():
                 fw = b[2] - b[0]
                 fh = b[3] - b[1]
             else:
+                print("  WARN atlas symbol bounds not found", cid, base_prefix)
                 tb, ib, _ = ab.idle_bounds(str(img_dir))
                 bb = ib or tb
                 fw, fh = (bb[2] - bb[0], bb[3] - bb[1]) if bb else (0, 0)
             # copy whole folder
             dst = IMAGES / image
-            if dst.exists():
-                shutil.rmtree(dst)
-            shutil.copytree(img_dir, dst)
+            shutil.copytree(img_dir, dst, dirs_exist_ok=True)
+            # Psych's FlxAnimate atlas Character keeps width/height = 0 (midpoint = x,y).
+            psych_mid = [0.0, 0.0]
         else:
             fw, fh, dfx, dfy = sparrow_idle_info(src_images / image, base_prefix)
             for ext in (".png", ".xml"):
@@ -476,7 +530,13 @@ def convert_characters():
                     shutil.copy2(sp, dp)
                 else:
                     print("  WARN missing sparrow file", sp)
-        scale = float(src.get("scale", 1) or 1)
+            # Psych sparrow Character midpoint uses the first SubTexture in XML order.
+            sx0, sy0 = sparrow_frame0_source_size(src_images / image)
+            psych_mid = [sx0 * scale / 2.0, sy0 * scale / 2.0]
+        v_mid = [fw * scale / 2.0, fh * scale / 2.0]
+        cam = src.get("camera_position") or [0, 0]
+        CHAR_PSYCH_CAM_X[cid] = float(cam[0])
+        CHAR_PSYCH_CAM_Y[cid] = float(cam[1])
         icon = src.get("healthicon") or cid
         cd = OrderedDict()
         cd["version"] = "1.0.2"
@@ -490,7 +550,13 @@ def convert_characters():
         # Psych's `position` is folded into the stage character coordinates (see char_slot);
         # v-slice globalOffsets are kept at zero so idle placement math stays exact.
         cd["offsets"] = [0, 0]
-        cd["cameraOffsets"] = [num(x) for x in (src.get("camera_position") or [0, 0])]
+        # v-slice focuses the camera at (originalPosition + width/2,height/2 + character cameraOffsets
+        # + stage cameraOffsets). Fold the Psych-vs-v-slice midpoint difference into cameraOffsets so
+        # cameraFocusPoint matches Psych's getMidpoint()+cameraPosition (BF sign/constant handled in song script).
+        cd["cameraOffsets"] = [
+            num(round(float(cam[0]) + psych_mid[0] - v_mid[0], 4)),
+            num(round(float(cam[1]) + psych_mid[1] - v_mid[1], 4)),
+        ]
         cd["singTime"] = num(src.get("sing_duration", 4) or 4)
         cd["danceEvery"] = 2.0
         cd["isPixel"] = bool(src.get("no_antialiasing", False))
@@ -597,9 +663,7 @@ def build_stages(char_info):
     for folder in ("arena_", "arenawg_", "boxingnight_", "eclipsewg_"):
         sp = SRC / "images" / folder
         dp = IMAGES / folder
-        if dp.exists():
-            shutil.rmtree(dp)
-        shutil.copytree(sp, dp)
+        shutil.copytree(sp, dp, dirs_exist_ok=True)
     for fn in ("near.png", "blackBG.png"):
         sp = SRC / "images" / fn
         if sp.exists():
@@ -636,6 +700,7 @@ def build_stages(char_info):
     st["characters"] = chars
     st["props"] = props
     write_json(stage_out / "arenanew.json", st)
+    STAGE_ANCHORS["arenanew"] = {"bf": j["boyfriend"], "dad": j["opponent"], "gf": j["girlfriend"]}
 
     # ---------------- arenawg ----------------
     j = load_json(SRC / "stages" / "arenawg.json")
@@ -660,6 +725,7 @@ def build_stages(char_info):
     st["characters"] = chars
     st["props"] = props
     write_json(stage_out / "arenawg.json", st)
+    STAGE_ANCHORS["arenawg"] = {"bf": j["boyfriend"], "dad": j["opponent"], "gf": j["girlfriend"]}
 
     # ---------------- boxingnightnew ----------------
     j = load_json(SRC / "stages" / "boxingnightnew.json")
@@ -685,6 +751,7 @@ def build_stages(char_info):
     st["characters"] = chars
     st["props"] = props
     write_json(stage_out / "boxingnightnew.json", st)
+    STAGE_ANCHORS["boxingnightnew"] = {"bf": j["boyfriend"], "dad": j["opponent"], "gf": j["girlfriend"]}
 
     # ---------------- eclipsewg ----------------
     j = load_json(SRC / "stages" / "eclipsewg.json")
@@ -732,6 +799,7 @@ def build_stages(char_info):
     st["characters"] = chars
     st["props"] = props
     write_json(stage_out / "eclipsewg.json", st)
+    STAGE_ANCHORS["eclipsewg"] = {"bf": j["boyfriend"], "dad": j["opponent"], "gf": j["girlfriend"]}
 
     # copy stage assets referenced directly by scripts (BMWG death sounds not needed)
     print("[stages] built", len(STAGES), "stages;", len(final_objs), "eclipse final objects")
@@ -1155,6 +1223,38 @@ def song_class_name(sid, variation="default"):
     return base + vb + "Song"
 
 
+def section_modes_for_chart(chart_raw):
+    """Psych section camera targets: 0 = BF, 1 = dad, 2 = GF (gfSection wins)."""
+    modes = []
+    for sec in chart_raw.get("notes", []):
+        if sec.get("gfSection"):
+            modes.append(2)
+        elif bool(sec.get("mustHitSection", False)):
+            modes.append(0)
+        else:
+            modes.append(1)
+    return modes
+
+
+def build_helpers_hs(section_modes):
+    cam_map = ", ".join(f'"{cid}" => {float(v)}' for cid, v in sorted(CHAR_PSYCH_CAM_X.items()))
+    anchor_x = []
+    anchor_y = []
+    for sid, slots in sorted(STAGE_ANCHORS.items()):
+        for slot, xy in slots.items():
+            anchor_x.append(f'"{sid}:{slot}" => {float(xy[0])}')
+            anchor_y.append(f'"{sid}:{slot}" => {float(xy[1])}')
+    pos_x = ", ".join(f'"{cid}" => {float(xy[0])}' for cid, xy in sorted(CHAR_SRC_POS.items()))
+    pos_y = ", ".join(f'"{cid}" => {float(xy[1])}' for cid, xy in sorted(CHAR_SRC_POS.items()))
+    return (HELPERS_HS
+            .replace("__SECTION_MODES__", json.dumps(section_modes))
+            .replace("__CHAR_CAM_X__", cam_map)
+            .replace("__STAGE_ANCHOR_X__", ", ".join(anchor_x))
+            .replace("__STAGE_ANCHOR_Y__", ", ".join(anchor_y))
+            .replace("__CHAR_POS_X__", pos_x)
+            .replace("__CHAR_POS_Y__", pos_y))
+
+
 def generate_song_scripts(shader_meta):
     out = SCRIPTS / "songs"
     out.mkdir(parents=True, exist_ok=True)
@@ -1169,6 +1269,7 @@ def generate_song_scripts(shader_meta):
         folder = SRC / "data" / v["folder"]
         chart_raw = load_json(folder / v["chart"])["song"]
         chart_events = convert_events(chart_raw)
+        section_modes = section_modes_for_chart(chart_raw)
         ev_names = sorted(set(e["e"] for e in chart_events))
         event_code = generate_song_event_code(sid, ev_names)
         cutscene_init = generate_cutscene_code(sid)
@@ -1226,6 +1327,7 @@ def generate_song_scripts(shader_meta):
         if has_modchart:
             body.append("    processModchart();")
             body.append("    updateShaderTime();")
+        body.append("    updateSectionCamera();")
         body.append("    updateTitle(event.elapsed);")
         body.append("    updateSubtitle(event.elapsed);")
         body.append(cutscene_update := generate_cutscene_update(sid))
@@ -1234,6 +1336,7 @@ def generate_song_scripts(shader_meta):
         # onStepHit
         body.append("  override function onStepHit(event:SongTimeScriptEvent):Void {")
         body.append("    super.onStepHit(event);")
+        body.append("    onCameraStep(event.step);")
         if has_modchart:
             body.append("    processModchart();")
         body.append(cutscene_step := generate_cutscene_step(sid))
@@ -1265,7 +1368,7 @@ def generate_song_scripts(shader_meta):
         body.append("  }")
         body.append("")
         # helpers
-        body.append(HELPERS_HS)
+        body.append(build_helpers_hs(section_modes))
         if sid == "ruckus":
             body.append(RUCKUS_EXTRA_HS)
         if sid == "boxing-match":
@@ -1276,8 +1379,11 @@ def generate_song_scripts(shader_meta):
         body.append("}")
         write_text(out / f"{sid}.hxc", "\n".join(body))
 
-        # Variation scripts (minimal, title only for legacy)
+        # Variation scripts (title + section camera for legacy)
         for var_id in spec.get("variations", {}):
+            var_spec = spec["variations"][var_id]
+            var_chart_path = SRC / "data" / var_spec.get("folder", v["folder"]) / var_spec.get("chart", v["chart"])
+            var_modes = section_modes_for_chart(load_json(var_chart_path)["song"]) if var_chart_path.exists() else []
             vcls = song_class_name(sid, var_id)
             vb = []
             vb.append(HS_HEADER)
@@ -1296,9 +1402,14 @@ def generate_song_scripts(shader_meta):
             vb.append("  }")
             vb.append("  override function onUpdate(event:UpdateScriptEvent):Void {")
             vb.append("    super.onUpdate(event);")
+            vb.append("    updateSectionCamera();")
             vb.append("    updateTitle(event.elapsed);")
             vb.append("  }")
-            vb.append(HELPERS_HS.replace("updateSubtitle(elapsed)", "updateSubtitle(elapsed)"))
+            vb.append("  override function onStepHit(event:SongTimeScriptEvent):Void {")
+            vb.append("    super.onStepHit(event);")
+            vb.append("    onCameraStep(event.step);")
+            vb.append("  }")
+            vb.append(build_helpers_hs(var_modes))
             vb.append("}")
             write_text(out / f"{sid}-{var_id}.hxc", "\n".join(vb))
         print(f"[script] {sid}.hxc events={len(chart_events)} mc={len(mc_events)}")
@@ -1583,15 +1694,19 @@ HELPERS_HS = r"""
     var stage = ps.currentStage;
     if (charId == null || charId == "") return;
     var charType:CharacterType = CharacterType.OTHER;
+    var slot:String = "";
     var oldChar:BaseCharacter = null;
     if (target == "dad" || target == "opponent") {
       charType = CharacterType.DAD;
+      slot = "dad";
       oldChar = stage.getDad(true);
     } else if (target == "bf" || target == "boyfriend" || target == "player") {
       charType = CharacterType.BF;
+      slot = "bf";
       oldChar = stage.getBoyfriend(true);
     } else if (target == "gf" || target == "girlfriend") {
       charType = CharacterType.GF;
+      slot = "gf";
       oldChar = stage.getGirlfriend(true);
     }
     if (oldChar != null) {
@@ -1600,6 +1715,17 @@ HELPERS_HS = r"""
     var newChar = makeCharacter(charId);
     if (newChar == null) { trace("[PORT] changeCharacter FAILED " + charId); return; }
     stage.addCharacter(newChar, charType);
+    // Psych anchors a swapped character at stageAnchor + sourceJson.position regardless
+    // of the new sprite's dimensions. v-slice's Stage.addCharacter derives it from the
+    // stage's feet position, so restore the Psych anchor here.
+    var sk:String = StringTools.trim(ps.currentStageId) + ":" + slot;
+    if (slot != "" && stageAnchorX.exists(sk) && charPosX.exists(charId)) {
+      var nx:Float = stageAnchorX.get(sk) + charPosX.get(charId);
+      var ny:Float = stageAnchorY.get(sk) + charPosY.get(charId);
+      newChar.x = nx;
+      newChar.y = ny;
+      newChar.originalPosition.set(nx, ny);
+    }
     stage.refresh();
     trace("[PORT] changeCharacter " + target + " -> " + charId + " current=" + newChar.getCurrentAnimation());
   }
@@ -1615,6 +1741,81 @@ HELPERS_HS = r"""
       c.playAnimation(anim, force, false);
       trace("[PORT] playCharacterAnim " + target + " " + anim + " current=" + c.getCurrentAnimation());
     } else trace("[PORT] playCharacterAnim NO CHARACTER " + target);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Psych moveCameraSection()/moveCamera() port.
+  // Psych focuses the camera on the current chart section: gfSection -> GF,
+  // mustHitSection == false -> dad (focus + 150/-100), otherwise BF
+  // (focus - 100/-100, with the character's camera_position.x negated).
+  // Character cameraOffsets were pre-adjusted in build_mod.py so
+  // cameraFocusPoint equals Psych's getMidpoint()+cameraPosition+stageOffset.
+  // ---------------------------------------------------------------------------
+  var sectionModes:Array<Int> = __SECTION_MODES__;
+  var charCamX:Map<String, Float> = [__CHAR_CAM_X__];
+  var stageAnchorX:Map<String, Float> = [__STAGE_ANCHOR_X__];
+  var stageAnchorY:Map<String, Float> = [__STAGE_ANCHOR_Y__];
+  var charPosX:Map<String, Float> = [__CHAR_POS_X__];
+  var charPosY:Map<String, Float> = [__CHAR_POS_Y__];
+  var camSectionInited:Bool = false;
+  var lastCamSection:Int = -1;
+
+  function getCharCamX(id:String):Float {
+    if (id != null && charCamX.exists(id)) {
+      var v = charCamX.get(id);
+      if (v != null) return v;
+    }
+    return 0.0;
+  }
+
+  function moveCameraSection(sec:Int):Void {
+    var ps = PlayState.instance;
+    if (ps == null || ps.currentStage == null) return;
+    if (sec < 0) sec = 0;
+    if (sec >= sectionModes.length) return;
+    var stage = ps.currentStage;
+    var mode:Int = sectionModes[sec];
+    var tx:Float = 0.0;
+    var ty:Float = 0.0;
+    if (mode == 2) {
+      var gf = stage.getGirlfriend();
+      if (gf == null) return;
+      tx = gf.cameraFocusPoint.x;
+      ty = gf.cameraFocusPoint.y;
+    } else if (mode == 1) {
+      var dad = stage.getDad();
+      if (dad == null) return;
+      tx = dad.cameraFocusPoint.x + 150.0;
+      ty = dad.cameraFocusPoint.y - 100.0;
+    } else {
+      var bf = stage.getBoyfriend();
+      if (bf == null) return;
+      tx = bf.cameraFocusPoint.x - 100.0 - 2.0 * getCharCamX(bf.characterId);
+      ty = bf.cameraFocusPoint.y - 100.0;
+    }
+    ps.cancelCameraFollowTween();
+    ps.cameraFollowPoint.setPosition(tx, ty);
+  }
+
+  function updateSectionCamera():Void {
+    var ps = PlayState.instance;
+    if (ps == null || ps.currentStage == null) return;
+    if (!camSectionInited) {
+      if (ps.currentStage.getBoyfriend() == null || ps.currentStage.getDad() == null) return;
+      camSectionInited = true;
+      lastCamSection = 0;
+      moveCameraSection(0);
+    }
+  }
+
+  function onCameraStep(step:Int):Void {
+    if (step < 0) return;
+    if (step % 16 != 0) return;
+    var sec:Int = Math.floor(step / 16);
+    if (sec != lastCamSection) {
+      lastCamSection = sec;
+      moveCameraSection(sec);
+    }
   }
 """
 
@@ -1747,11 +1948,6 @@ BOXING_WG_EXTRA_HS = r"""
     }
     changeCharacter("dad", "wgmatt2");
     changeCharacter("bf", "wgbf");
-    // Undo the flying-phase x shifts (dad +750 / bf -750) for the new characters.
-    var nd = stage.getDad();
-    if (nd != null) nd.x -= 750;
-    var nb = stage.getBoyfriend();
-    if (nb != null) nb.x += 750;
   }
 
   function endFly():Void {
@@ -2127,9 +2323,25 @@ class EclipseWgStage extends Stage
 """
 
 
+def clean_mod_dir(root):
+    """Delete old mod files; tolerate directories still held open by an external process."""
+    if not root.exists():
+        return
+    for dirpath, dirnames, filenames in os.walk(root, topdown=False):
+        for fn in filenames:
+            try:
+                os.unlink(os.path.join(dirpath, fn))
+            except OSError as e:
+                print("  WARN could not remove file", os.path.join(dirpath, fn), e)
+        for dn in dirnames:
+            try:
+                os.rmdir(os.path.join(dirpath, dn))
+            except OSError:
+                pass
+
+
 def main():
-    if MOD.exists():
-        shutil.rmtree(MOD)
+    clean_mod_dir(MOD)
     PRE.mkdir(parents=True, exist_ok=True)
     write_json(MOD / "_polymod_meta.json", OrderedDict([
         ("title", "VS Matt 4K (v-slice port)"),
