@@ -69,8 +69,9 @@
   FNF v0.8.6, добавив `mods/vs-matt-4k` в бандл ресурсов (или в песочницу
   `Documents`), затем установите IPA через Sideloadly.
 
-В `mods/vs-matt-4k/videos/` лежат только 4 видео из мода; всё остальное —
-данные, скрипты, шейдеры, спрайты и аудио — внутри мода.
+В `mods/vs-matt-4k/videos/videos/` лежат только 4 видео из мода (`Paths.videos()`
+в v-slice ищет их именно в `videos/videos/`); всё остальное — данные, скрипты,
+шейдеры, спрайты и аудио — внутри мода.
 
 ## Пересборка мода
 
@@ -166,6 +167,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\vs_matt_port\run_matri
 - `target-practice-wg`: конец песни запускает `VideoCutscene.play` с
   `TPWG_endcutscene.mp4`; полный прогон до конца песни (~4.5 минуты) в
   автотестах не выполнялся.
+- Видео-катсцены (`boxing-match`, `boxing-match-wg`, `target-practice-wg`) требуют
+  раскладки `videos/videos/<name>.mp4`: `Paths.videos()` формирует ассет
+  `videos:assets/videos/videos/<name>.mp4`, а Polymod для мода ищет файл в
+  `mods/vs-matt-4k/videos/videos/<name>.mp4`. Внутрипесенные видео, как и в
+  исходнике, звучат без звука и не останавливают песню; `BMWG_intro` и
+  `BMWG_midcutscene` рисуются на `camHUD` под ноты/HUD (zIndex -900/-899),
+  `BM_midcutscene` — на `camCutscene` поверх HUD (zIndex 400/500). Чёрная
+  подложка на том же слое скрывает сцену в полях, если соотношение сторон
+  видео не совпадает с экраном.
 - Для установки на iOS нужна сборка FNF v0.8.6 под iOS (macOS + Xcode);
   локально проверялась Windows debug-сборка.
 - Готовый архив мода для переноса на другое устройство:
