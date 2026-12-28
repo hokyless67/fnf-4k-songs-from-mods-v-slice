@@ -5,7 +5,7 @@
   "assetPath": "characters/extra/GF_ass_sets_outfit_with_bb",
   "scale": 1,
   "healthIcon": {
-    "id": "gf"
+    "id": "gf-ex"
   },
   "flipX": false,
   "offsets": [

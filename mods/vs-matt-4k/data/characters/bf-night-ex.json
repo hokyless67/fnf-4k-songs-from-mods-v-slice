@@ -5,7 +5,7 @@
   "assetPath": "characters/extra/BoyFriend_Assets_EX_night",
   "scale": 1,
   "healthIcon": {
-    "id": "bf"
+    "id": "bf-ex"
   },
   "flipX": true,
   "offsets": [

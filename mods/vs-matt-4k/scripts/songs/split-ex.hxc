@@ -33,12 +33,6 @@ import funkin.data.character.CharacterDataParser;
 
 class SplitExSong extends Song
 {
-  var titleText:FlxText;
-  var subtitleText:FlxText;
-  var subDisplay:String = "";
-  var subSeparated:Array<String> = [];
-  var subInterval:Float = 0.1;
-  var subWaited:Float = 0.0;
   var camMoveX:Float = 0.0;
   var camMoveY:Float = 0.0;
   var camFocusDad:Bool = false;
@@ -210,7 +204,6 @@ class SplitExSong extends Song
     initialized = true;
     var ps = PlayState.instance;
     curDefaultZoom = ps.currentCameraZoom;
-    setupTitle();
     initSplitEx();
 
   }
@@ -218,8 +211,6 @@ class SplitExSong extends Song
   override function onUpdate(event:UpdateScriptEvent):Void {
     super.onUpdate(event);
     updateSectionCamera();
-    updateTitle(event.elapsed);
-    updateSubtitle(event.elapsed);
     updateSplitEx(event.elapsed);
     updateSplitCamera();
 
@@ -274,8 +265,6 @@ class SplitExSong extends Song
       changeCharacter(v1, v2);
     } else if (kind == "Play Animation") {
       playCharacterAnim(v2, v1, true);
-    } else if (kind == "subtitle") {
-      handleSubtitle(v1, v2);
     } else if (kind == "Flash Camera") {
       var dur:Float = Std.parseFloat(v1);
       if (Math.isNaN(dur) || dur <= 0) dur = 0.5;
@@ -387,82 +376,6 @@ class SplitExSong extends Song
       ps.remove(backdrop);
     }
   }
-  function setupTitle():Void {
-    var ps = PlayState.instance;
-    if (ps == null) return;
-    var songDisplay:String = songName;
-    var composerName:String = songArtist;
-    var charterName:String = charter;
-    titleText = new FlxText(-500, 214, 1280, songDisplay + "\nComposer: " + composerName + "\nCharter: " + charterName, 30);
-    titleText.setFormat(Paths.font("vcr.ttf"), 30, 0xFFFFFFFF, "left");
-    titleText.cameras = [ps.camHUD];
-    titleText.scrollFactor.set(0, 0);
-    titleText.zIndex = 1000;
-    ps.add(titleText);
-    subtitleText = new FlxText(0, 500, 1280, "", 27);
-    subtitleText.setFormat(Paths.font("vcr.ttf"), 27, 0xFFFFFFFF, "center");
-    subtitleText.cameras = [ps.camHUD];
-    subtitleText.scrollFactor.set(0, 0);
-    subtitleText.zIndex = 1000;
-    subtitleText.visible = false;
-    ps.add(subtitleText);
-  }
-
-  var titleTweened:Bool = false;
-  var titleTimer:Float = -1.0;
-
-  function updateTitle(elapsed:Float):Void {
-    if (titleText == null) return;
-    if (!titleTweened && Conductor.instance.songPosition > 0) {
-      titleTweened = true;
-      FlxTween.tween(titleText, {x: 30}, 0.7, {ease: FlxEase.sineOut});
-      titleTimer = 6.0;
-    }
-    if (titleTimer > 0) {
-      titleTimer -= elapsed;
-      if (titleTimer <= 0) {
-        FlxTween.tween(titleText, {x: -600}, 1.0, {ease: FlxEase.cubicIn});
-      }
-    }
-  }
-
-  function updateSubtitle(elapsed:Float):Void {
-    if (subtitleText == null) return;
-    if (subDisplay != "" && subSeparated.length == 0) {
-      subWaited = 0;
-    }
-    subWaited += elapsed;
-    while (subWaited > subInterval && subSeparated.length > 0) {
-      subDisplay += subSeparated.shift();
-      subWaited -= subInterval;
-    }
-    subtitleText.visible = subDisplay != "";
-    subtitleText.text = subDisplay;
-  }
-
-  function handleSubtitle(v1:String, v2:String):Void {
-    var parts:Array<String> = v1.split(",");
-    var cps:Float = parts.length > 0 ? Std.parseFloat(StringTools.trim(parts[0])) : 0.0;
-    var mode:String = parts.length > 1 ? StringTools.trim(parts[1]) : "replace";
-    if (mode == "remove" || mode == "replace") {
-      subDisplay = "";
-      subSeparated = [];
-    }
-    if (mode == "remove") return;
-    subInterval = cps > 0 ? 1.0 / cps : 0.1;
-    if (mode == "addNext") {
-      subSeparated.push("\n");
-    }
-    if (cps <= 0) {
-      while (subSeparated.length > 0) subDisplay += subSeparated.shift();
-      subDisplay += v2;
-    } else {
-      for (i in 0...v2.length) {
-        subSeparated.push(v2.substr(i, 1));
-      }
-    }
-  }
-
   function doCameraFlash(duration:Float):Void {
     var ps = PlayState.instance;
     if (flashSprite != null) {

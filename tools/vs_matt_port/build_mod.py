@@ -604,6 +604,16 @@ def _bob_copy_image(rel):
     shutil.copy2(src, dst)
 
 
+def _bob_copy_icon(icon_id, filename):
+    src = BOB / "images" / "icons" / filename
+    dst = IMAGES / "icons" / f"icon-{icon_id}.png"
+    if not src.exists():
+        print("  WARN missing Bob & Bosip icon", src)
+        return
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dst)
+
+
 def build_split_ex_notestyles():
     """Bob & Bosip note skins: player uses bf, opponent uses amor; holds are
     repacked from Bob's separate piece/end sprites into v-slice's 8-column atlas."""
@@ -731,6 +741,9 @@ def _bob_character(cid, asset_path, animations, starting, icon_id, flip_x=False)
 
 def convert_bob_ex_characters():
     # bf-night-ex: real atlas symbols are bf_idle_fdg / bf_{left,right,up,down}[_miss].
+    _bob_copy_icon("bf-ex", "bf-ex.png")
+    _bob_copy_icon("gf-ex", "gf-ex.png")
+    _bob_copy_icon("amorex", "amorex.png")
     _bob_copy_image("characters/extra/BoyFriend_Assets_EX_night.png")
     _bob_copy_image("characters/extra/BoyFriend_Assets_EX_night.xml")
     bf_anims = [
@@ -747,7 +760,7 @@ def convert_bob_ex_characters():
         _bob_anim("deathLoop", "bf_gameover_2 instance", [37, 5], True),
         _bob_anim("deathConfirm", "bf_gameover_3 instance", [37, 69], False),
     ]
-    _bob_character("bf-night-ex", "characters/extra/BoyFriend_Assets_EX_night", bf_anims, "idle", "bf", True)
+    _bob_character("bf-night-ex", "characters/extra/BoyFriend_Assets_EX_night", bf_anims, "idle", "bf-ex", True)
 
     # gf-night-ex: atlas has 30 frames (indices 0..29). The original's 30 entry in
     # danceLeft refers to a frame that does not exist in this atlas, so clamp it.
@@ -759,7 +772,7 @@ def convert_bob_ex_characters():
         _bob_anim("danceLeft", gf_prefix, [0, 0], False, indices=list(range(0, 15))),
         _bob_anim("danceRight", gf_prefix, [0, 0], False, indices=list(range(15, 30))),
     ]
-    _bob_character("gf-night-ex", "characters/extra/GF_ass_sets_outfit_with_bb", gf_anims, "danceRight", "gf")
+    _bob_character("gf-night-ex", "characters/extra/GF_ass_sets_outfit_with_bb", gf_anims, "danceRight", "gf-ex")
 
     # amorex: Kade declared `amor ... big` prefixes, but the shipped amorex.xml uses
     # `Amor idle dance` / `Amor Sing Note *` / `Amor drop`.
@@ -773,7 +786,7 @@ def convert_bob_ex_characters():
         _bob_anim("singRIGHT", "Amor Sing Note RIGHT", [-11, 2], False),
         _bob_anim("drop", "Amor drop", [138, 94], False),
     ]
-    _bob_character("amorex", "characters/extra/amorex", amor_anims, "idle", "matt")
+    _bob_character("amorex", "characters/extra/amorex", amor_anims, "idle", "amorex")
     return {"bf-night-ex": {}, "gf-night-ex": {}, "amorex": {}}
 
 
@@ -1514,7 +1527,7 @@ def section_modes_for_chart(chart_raw):
     return modes
 
 
-def build_helpers_hs(section_modes):
+def build_helpers_hs(section_modes, include_title=True):
     cam_map = ", ".join(f'"{cid}" => {float(v)}' for cid, v in sorted(CHAR_PSYCH_CAM_X.items()))
     anchor_x = []
     anchor_y = []
@@ -1524,7 +1537,12 @@ def build_helpers_hs(section_modes):
             anchor_y.append(f'"{sid}:{slot}" => {float(xy[1])}')
     pos_x = ", ".join(f'"{cid}" => {float(xy[0])}' for cid, xy in sorted(CHAR_SRC_POS.items()))
     pos_y = ", ".join(f'"{cid}" => {float(xy[1])}' for cid, xy in sorted(CHAR_SRC_POS.items()))
-    return (HELPERS_HS
+    helpers = HELPERS_HS
+    if not include_title:
+        start = helpers.index("  function setupTitle():Void {")
+        end = helpers.index("  function doCameraFlash(duration:Float):Void {")
+        helpers = helpers[:start] + helpers[end:]
+    return (helpers
             .replace("__SECTION_MODES__", json.dumps(section_modes))
             .replace("__CHAR_CAM_X__", cam_map)
             .replace("__STAGE_ANCHOR_X__", ", ".join(anchor_x))
@@ -1875,17 +1893,19 @@ def generate_song_scripts(shader_meta):
         if has_modchart:
             mc_base_code = mc_base_code.replace("TIME_SHADERS", "[" + ", ".join(f'"{n}"' for n in time_names) + "]")
 
+        has_title = sid != "split-ex"
         body = []
         body.append(HS_HEADER)
         body.append(f"class {cls} extends Song")
         body.append("{")
         # fields
-        body.append("  var titleText:FlxText;")
-        body.append("  var subtitleText:FlxText;")
-        body.append("  var subDisplay:String = \"\";")
-        body.append("  var subSeparated:Array<String> = [];")
-        body.append("  var subInterval:Float = 0.1;")
-        body.append("  var subWaited:Float = 0.0;")
+        if has_title:
+            body.append("  var titleText:FlxText;")
+            body.append("  var subtitleText:FlxText;")
+            body.append("  var subDisplay:String = \"\";")
+            body.append("  var subSeparated:Array<String> = [];")
+            body.append("  var subInterval:Float = 0.1;")
+            body.append("  var subWaited:Float = 0.0;")
         body.append("  var camMoveX:Float = 0.0;")
         body.append("  var camMoveY:Float = 0.0;")
         body.append("  var camFocusDad:Bool = false;")
@@ -1923,7 +1943,8 @@ def generate_song_scripts(shader_meta):
         body.append("    curDefaultZoom = ps.currentCameraZoom;")
         if has_modchart:
             body.extend(setup_lines)
-        body.append("    setupTitle();")
+        if has_title:
+            body.append("    setupTitle();")
         if split_init:
             body.extend(split_init)
         body.append(cutscene_init_oncreate := generate_cutscene_oncreate(sid))
@@ -1936,8 +1957,9 @@ def generate_song_scripts(shader_meta):
             body.append("    processModchart();")
             body.append("    updateShaderTime();")
         body.append("    updateSectionCamera();")
-        body.append("    updateTitle(event.elapsed);")
-        body.append("    updateSubtitle(event.elapsed);")
+        if has_title:
+            body.append("    updateTitle(event.elapsed);")
+            body.append("    updateSubtitle(event.elapsed);")
         if split_update:
             body.extend(split_update)
         body.append(cutscene_update := generate_cutscene_update(sid))
@@ -1984,7 +2006,7 @@ def generate_song_scripts(shader_meta):
         body.append("  }")
         body.append("")
         # helpers
-        body.append(build_helpers_hs(section_modes))
+        body.append(build_helpers_hs(section_modes, has_title))
         if split_helpers:
             body.append(split_helpers)
         if sid == "ruckus":
@@ -2068,6 +2090,13 @@ def generate_song_event_code(sid, ev_names):
     } else if (kind == "FocusCamera") {
       camFocusDad = v1 == "1";
     }""")
+    if sid == "split-ex":
+        code[0] = code[0].replace(
+            '    } else if (kind == "subtitle") {\n'
+            '      handleSubtitle(v1, v2);\n'
+            '    } else if (kind == "Flash Camera") {',
+            '    } else if (kind == "Flash Camera") {'
+        )
     return "\n".join(code)
 
 
