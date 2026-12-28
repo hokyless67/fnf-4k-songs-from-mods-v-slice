@@ -623,10 +623,10 @@ def build_split_ex_notestyles():
     notes_dst = IMAGES / "notes"
     notes_dst.mkdir(parents=True, exist_ok=True)
     colors = [
-        ("purple", "pruple end hold"),
-        ("blue", "blue hold end"),
-        ("green", "green hold end"),
-        ("red", "red hold end"),
+        ("purple hold piece", "pruple end hold"),
+        ("blue hold piece", "blue hold end"),
+        ("green hold piece", "green hold end"),
+        ("red hold piece", "red hold end"),
     ]
 
     for skin in ("bf", "amor"):
@@ -1023,7 +1023,7 @@ def build_stages(char_info):
         "Glow0.png", "Glow1.png", "Glow2.png", "Glow3.png",
     ):
         _bob_copy_image("night/" + fn)
-    for fn in ("ARE.png", "YOU.png", "READY.png"):
+    for fn in ("ARE.png", "YOU.png", "READY.png", "1.png", "2.png", "3.png", "go.png"):
         _bob_copy_image(fn)
     # Kade sets FlxSprite.scale directly without updateHitbox(), so its sprites
     # scale around the centered origin; v-slice calls updateHitbox() and keeps
@@ -1617,6 +1617,8 @@ def build_split_ex_overlay_code():
     fields.append("  var splitFxIndex:Int = 0;")
     fields.append("  var coolerText:Bool = false;")
     fields.append("  var coolerHue:Float = 0.0;")
+    fields.append("  var splitCountdownSprites:Array<FlxSprite> = [];")
+    fields.append("  var splitCountdownIndex:Int = 0;")
 
     init = ["    initSplitEx();"]
     update = ["    updateSplitEx(event.elapsed);", "    updateSplitCamera();"]
@@ -1654,6 +1656,13 @@ def build_split_ex_overlay_code():
         try { spr.destroy(); } catch (e:Dynamic) { }
       }
     }
+    for (spr in splitCountdownSprites) {
+      if (spr != null) {
+        FlxTween.cancelTweensOf(spr);
+        if (ps != null) { try { ps.remove(spr); } catch (e:Dynamic) { } }
+        try { spr.destroy(); } catch (e:Dynamic) { }
+      }
+    }
     splitAre = [];
     splitLights = [];
     splitGlows = [];
@@ -1671,6 +1680,8 @@ def build_split_ex_overlay_code():
     splitFxIndex = 0;
     coolerText = false;
     coolerHue = 0.0;
+    splitCountdownSprites = [];
+    splitCountdownIndex = 0;
     if (ps != null) {
       try { ps.camHUD.stopFlash(); } catch (e:Dynamic) { }
       try { ps.cameraFollowPoint.setPosition(0.0, 0.0); } catch (e:Dynamic) { }
@@ -1693,6 +1704,8 @@ def build_split_ex_overlay_code():
     coolerHue = 0.0;
     splitFollowX = 0.0;
     splitFollowY = 0.0;
+    splitCountdownSprites = [];
+    splitCountdownIndex = 0;
     try { ps.cameraFollowPoint.setPosition(0.0, 0.0); } catch (e:Dynamic) { }
     splitLights = [];
     for (i in 0...4) {
@@ -1785,6 +1798,45 @@ def build_split_ex_overlay_code():
       for (spr in splitAre) {
         if (spr != null) spr.color = FlxColor.fromHSL(coolerHue, 1.0, 1.0, 1.0);
       }
+    }
+    updateSplitCountdown();
+  }
+
+  function spawnSplitCountdown(index:Int):Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    var names:Array<String> = ["3", "2", "1", "go"];
+    if (index < 0 || index >= names.length) return;
+    var spr = new FlxSprite(0, 0);
+    spr.loadGraphic(Paths.image(names[index]));
+    spr.scrollFactor.set(0, 0);
+    spr.cameras = [ps.camHUD];
+    spr.screenCenter();
+    spr.zIndex = 640;
+    ps.add(spr);
+    splitCountdownSprites.push(spr);
+    var dur:Float = Conductor.instance.beatLengthMs / 1000.0;
+    FlxTween.tween(spr, {y: spr.y + 100.0, alpha: 0.0}, dur, {
+      ease: FlxEase.cubeInOut,
+      onComplete: function(twn:FlxTween) {
+        var idx:Int = splitCountdownSprites.indexOf(spr);
+        if (idx >= 0) splitCountdownSprites[idx] = null;
+        if (ps != null) { try { ps.remove(spr); } catch (e:Dynamic) { } }
+        try { spr.destroy(); } catch (e:Dynamic) { }
+      }
+    });
+  }
+
+  function updateSplitCountdown():Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    if (splitCountdownIndex >= 4) return;
+    var beatMs:Float = Conductor.instance.beatLengthMs;
+    if (beatMs <= 0) beatMs = 60000.0 / 170.0;
+    var elapsedMs:Float = Conductor.instance.songPosition - ps.startTimestamp;
+    while (splitCountdownIndex < 4 && elapsedMs >= splitCountdownIndex * beatMs) {
+      spawnSplitCountdown(splitCountdownIndex);
+      splitCountdownIndex++;
     }
   }
 

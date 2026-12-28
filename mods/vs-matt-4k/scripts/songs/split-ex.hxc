@@ -195,6 +195,8 @@ class SplitExSong extends Song
   var splitFxIndex:Int = 0;
   var coolerText:Bool = false;
   var coolerHue:Float = 0.0;
+  var splitCountdownSprites:Array<FlxSprite> = [];
+  var splitCountdownIndex:Int = 0;
 
   public function new() {
     super("split-ex");
@@ -644,6 +646,13 @@ class SplitExSong extends Song
         try { spr.destroy(); } catch (e:Dynamic) { }
       }
     }
+    for (spr in splitCountdownSprites) {
+      if (spr != null) {
+        FlxTween.cancelTweensOf(spr);
+        if (ps != null) { try { ps.remove(spr); } catch (e:Dynamic) { } }
+        try { spr.destroy(); } catch (e:Dynamic) { }
+      }
+    }
     splitAre = [];
     splitLights = [];
     splitGlows = [];
@@ -661,6 +670,8 @@ class SplitExSong extends Song
     splitFxIndex = 0;
     coolerText = false;
     coolerHue = 0.0;
+    splitCountdownSprites = [];
+    splitCountdownIndex = 0;
     if (ps != null) {
       try { ps.camHUD.stopFlash(); } catch (e:Dynamic) { }
       try { ps.cameraFollowPoint.setPosition(0.0, 0.0); } catch (e:Dynamic) { }
@@ -683,6 +694,8 @@ class SplitExSong extends Song
     coolerHue = 0.0;
     splitFollowX = 0.0;
     splitFollowY = 0.0;
+    splitCountdownSprites = [];
+    splitCountdownIndex = 0;
     try { ps.cameraFollowPoint.setPosition(0.0, 0.0); } catch (e:Dynamic) { }
     splitLights = [];
     for (i in 0...4) {
@@ -775,6 +788,45 @@ class SplitExSong extends Song
       for (spr in splitAre) {
         if (spr != null) spr.color = FlxColor.fromHSL(coolerHue, 1.0, 1.0, 1.0);
       }
+    }
+    updateSplitCountdown();
+  }
+
+  function spawnSplitCountdown(index:Int):Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    var names:Array<String> = ["3", "2", "1", "go"];
+    if (index < 0 || index >= names.length) return;
+    var spr = new FlxSprite(0, 0);
+    spr.loadGraphic(Paths.image(names[index]));
+    spr.scrollFactor.set(0, 0);
+    spr.cameras = [ps.camHUD];
+    spr.screenCenter();
+    spr.zIndex = 640;
+    ps.add(spr);
+    splitCountdownSprites.push(spr);
+    var dur:Float = Conductor.instance.beatLengthMs / 1000.0;
+    FlxTween.tween(spr, {y: spr.y + 100.0, alpha: 0.0}, dur, {
+      ease: FlxEase.cubeInOut,
+      onComplete: function(twn:FlxTween) {
+        var idx:Int = splitCountdownSprites.indexOf(spr);
+        if (idx >= 0) splitCountdownSprites[idx] = null;
+        if (ps != null) { try { ps.remove(spr); } catch (e:Dynamic) { } }
+        try { spr.destroy(); } catch (e:Dynamic) { }
+      }
+    });
+  }
+
+  function updateSplitCountdown():Void {
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    if (splitCountdownIndex >= 4) return;
+    var beatMs:Float = Conductor.instance.beatLengthMs;
+    if (beatMs <= 0) beatMs = 60000.0 / 170.0;
+    var elapsedMs:Float = Conductor.instance.songPosition - ps.startTimestamp;
+    while (splitCountdownIndex < 4 && elapsedMs >= splitCountdownIndex * beatMs) {
+      spawnSplitCountdown(splitCountdownIndex);
+      splitCountdownIndex++;
     }
   }
 
