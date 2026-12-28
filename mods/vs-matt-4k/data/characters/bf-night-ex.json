@@ -35,8 +35,8 @@
       "name": "singUP",
       "prefix": "bf_up instance",
       "offsets": [
-        -29,
-        27
+        33,
+        56
       ],
       "looped": false,
       "frameRate": 24
@@ -45,8 +45,8 @@
       "name": "singDOWN",
       "prefix": "bf_down instance",
       "offsets": [
-        -10,
-        -50
+        -18.5,
+        74
       ],
       "looped": false,
       "frameRate": 24
@@ -55,8 +55,8 @@
       "name": "singLEFT",
       "prefix": "bf_left instance",
       "offsets": [
-        12,
-        -6
+        1,
+        0
       ],
       "looped": false,
       "frameRate": 24
@@ -65,8 +65,8 @@
       "name": "singRIGHT",
       "prefix": "bf_right instance",
       "offsets": [
-        -38,
-        -7
+        -37,
+        12
       ],
       "looped": false,
       "frameRate": 24
@@ -75,8 +75,8 @@
       "name": "singUPmiss",
       "prefix": "bf_up_miss instance",
       "offsets": [
-        -29,
-        27
+        28,
+        56
       ],
       "looped": false,
       "frameRate": 24
@@ -85,8 +85,8 @@
       "name": "singDOWNmiss",
       "prefix": "bf_down_miss instance",
       "offsets": [
-        -11,
-        -19
+        -20,
+        74
       ],
       "looped": false,
       "frameRate": 24
@@ -95,8 +95,8 @@
       "name": "singLEFTmiss",
       "prefix": "bf_left_miss instance",
       "offsets": [
-        12,
-        24
+        1,
+        1
       ],
       "looped": false,
       "frameRate": 24
@@ -105,8 +105,8 @@
       "name": "singRIGHTmiss",
       "prefix": "bf_right_miss instance",
       "offsets": [
-        -30,
-        21
+        -41,
+        10
       ],
       "looped": false,
       "frameRate": 24

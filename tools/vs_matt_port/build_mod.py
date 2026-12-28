@@ -746,16 +746,20 @@ def convert_bob_ex_characters():
     _bob_copy_icon("amorex", "amorex.png")
     _bob_copy_image("characters/extra/BoyFriend_Assets_EX_night.png")
     _bob_copy_image("characters/extra/BoyFriend_Assets_EX_night.xml")
+    # The EX night atlas is an Adobe Animate export whose per-animation canvases
+    # have different source sizes, so the stock BF offsets leave BF's feet sliding
+    # down/right on up/down notes. Ground every singing animation on the idle
+    # baseline (feet centered and bottom-aligned) instead.
     bf_anims = [
         _bob_anim("idle", "bf_idle_fdg instance", [-5, 0], False),
-        _bob_anim("singUP", "bf_up instance", [-29, 27], False),
-        _bob_anim("singDOWN", "bf_down instance", [-10, -50], False),
-        _bob_anim("singLEFT", "bf_left instance", [12, -6], False),
-        _bob_anim("singRIGHT", "bf_right instance", [-38, -7], False),
-        _bob_anim("singUPmiss", "bf_up_miss instance", [-29, 27], False),
-        _bob_anim("singDOWNmiss", "bf_down_miss instance", [-11, -19], False),
-        _bob_anim("singLEFTmiss", "bf_left_miss instance", [12, 24], False),
-        _bob_anim("singRIGHTmiss", "bf_right_miss instance", [-30, 21], False),
+        _bob_anim("singUP", "bf_up instance", [33, 56], False),
+        _bob_anim("singDOWN", "bf_down instance", [-18.5, 74], False),
+        _bob_anim("singLEFT", "bf_left instance", [1, 0], False),
+        _bob_anim("singRIGHT", "bf_right instance", [-37, 12], False),
+        _bob_anim("singUPmiss", "bf_up_miss instance", [28, 56], False),
+        _bob_anim("singDOWNmiss", "bf_down_miss instance", [-20, 74], False),
+        _bob_anim("singLEFTmiss", "bf_left_miss instance", [1, 1], False),
+        _bob_anim("singRIGHTmiss", "bf_right_miss instance", [-41, 10], False),
         _bob_anim("firstDeath", "bf_gameover_1 instance", [37, 11], False),
         _bob_anim("deathLoop", "bf_gameover_2 instance", [37, 5], True),
         _bob_anim("deathConfirm", "bf_gameover_3 instance", [37, 69], False),
@@ -1901,6 +1905,8 @@ def generate_song_scripts(shader_meta):
         # fields
         if has_title:
             body.append("  var titleText:FlxText;")
+            body.append("  var titleBars:Array<FlxSprite> = [];")
+            body.append("  var titleBarW:Float = 0.0;")
             body.append("  var subtitleText:FlxText;")
             body.append("  var subDisplay:String = \"\";")
             body.append("  var subSeparated:Array<String> = [];")
@@ -2031,6 +2037,8 @@ def generate_song_scripts(shader_meta):
             vb.append(f"class {vcls} extends Song")
             vb.append("{")
             vb.append("  var titleText:FlxText;")
+            vb.append("  var titleBars:Array<FlxSprite> = [];")
+            vb.append("  var titleBarW:Float = 0.0;")
             vb.append("  var initialized:Bool = false;")
             vb.append("  public function new() {")
             vb.append(f'    super("{sid}", {{variation: "{var_id}"}});')
@@ -2267,11 +2275,26 @@ HELPERS_HS = r"""
     var songDisplay:String = songName;
     var composerName:String = songArtist;
     var charterName:String = charter;
-    titleText = new FlxText(-500, 214, 1280, songDisplay + "\nComposer: " + composerName + "\nCharter: " + charterName, 30);
+    // Auto-width text so the intro bars match the original header.lua sizing.
+    titleText = new FlxText(-500, 214, 0, songDisplay + "\nComposer: " + composerName + "\nCharter: " + charterName, 30);
     titleText.setFormat(Paths.font("vcr.ttf"), 30, 0xFFFFFFFF, "left");
     titleText.cameras = [ps.camHUD];
     titleText.scrollFactor.set(0, 0);
     titleText.zIndex = 1000;
+    titleBarW = titleText.width + 250.0;
+    titleBars = [];
+    for (i in 0...11) {
+      var bar = new FlxSprite(0, 200 + (12 * i + 1));
+      bar.makeGraphic(Std.int(titleBarW), 12, 0xFF000000);
+      bar.x = -titleBarW;
+      bar.alpha = 0.7;
+      bar.cameras = [ps.camHUD];
+      bar.scrollFactor.set(0, 0);
+      bar.zIndex = 999;
+      ps.add(bar);
+      titleBars.push(bar);
+    }
+    titleText.x = -30.0 - titleBarW;
     ps.add(titleText);
     subtitleText = new FlxText(0, 500, 1280, "", 27);
     subtitleText.setFormat(Paths.font("vcr.ttf"), 27, 0xFFFFFFFF, "center");
@@ -2289,13 +2312,26 @@ HELPERS_HS = r"""
     if (titleText == null) return;
     if (!titleTweened && Conductor.instance.songPosition > 0) {
       titleTweened = true;
+      for (i in 0...titleBars.length) {
+        var bar = titleBars[i];
+        if (bar == null) continue;
+        var even:Bool = i % 2 == 0;
+        var tx:Float = -50.0 - (5.0 * i + 1.0) - (even ? 0.0 : 70.0);
+        FlxTween.tween(bar, {x: tx}, even ? 1.0 : 1.3, {ease: FlxEase.backOut});
+      }
       FlxTween.tween(titleText, {x: 30}, 0.7, {ease: FlxEase.sineOut});
       titleTimer = 6.0;
     }
     if (titleTimer > 0) {
       titleTimer -= elapsed;
       if (titleTimer <= 0) {
-        FlxTween.tween(titleText, {x: -600}, 1.0, {ease: FlxEase.cubicIn});
+        for (i in 0...titleBars.length) {
+          var bar = titleBars[i];
+          if (bar == null) continue;
+          var even:Bool = i % 2 == 0;
+          FlxTween.tween(bar, {x: -200.0 - titleBarW}, even ? 1.3 : 1.0, {ease: FlxEase.smootherStepInOut});
+        }
+        FlxTween.tween(titleText, {x: -170.0 - titleBarW}, 1.0, {ease: FlxEase.smootherStepInOut});
       }
     }
   }
