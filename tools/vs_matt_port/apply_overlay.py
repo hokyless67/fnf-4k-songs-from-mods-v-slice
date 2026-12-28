@@ -48,6 +48,7 @@ DIR_MAP = [
     ("shaders", "preload/shaders"),
     ("fonts", "fonts"),
     ("songs", "songs"),
+    ("sounds", "shared/sounds"),
     ("videos/videos", "videos/videos"),
 ]
 

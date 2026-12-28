@@ -159,7 +159,7 @@ ICON_FILES = {
     "wgbf": "wgbf.png", "gf": None,
 }
 
-STAGES = ["arenanew", "arenawg", "boxingnightnew", "eclipsewg", "night"]
+STAGES = ["arenanew", "arenawg", "boxingnightnew", "eclipsewg", "night", "ITB-Glitch"]
 FINAL_OBJECT_NAMES = []  # populated by build_stages(), injected into the eclipsewg stage script
 FINAL_OBJECT_DATA = []  # [name, group, x, y] for every eclipsewg final-phase object
 # Characters used as the player (Boyfriend). v-slice stores the same `flipX` flag
@@ -1192,6 +1192,54 @@ def build_stages(char_info):
     st["characters"] = night_chars
     st["props"] = night_props
     write_json(stage_out / "night.json", st)
+
+    # ---------------- ITB-Glitch (Bob & Bosip Intertwined EX) ----------------
+    for fn in ("ash1.png", "ash2.png", "ash3.png", "ash4.png"):
+        _bob_copy_image("ITB/glitch/" + fn)
+    # Intertwined EX ending sprite: Kade loads ITB/glitch/intertwinedEX_ENDING,
+    # while the source atlas ships under endanimation/.
+    for ext in (".png", ".xml"):
+        _bob_copy_image_as("endanimation/intertwinedEX_ENDING" + ext, "ITB/glitch/intertwinedEX_ENDING" + ext)
+    # Ending voice line. apply_overlay maps mod sounds/ -> shared/sounds/ so the
+    # script can use Paths.sound("voiceline/ash_cerb", "shared") like Kade.
+    snd_src = BOB / "shared" / "sounds" / "voiceline" / "ash_cerb.ogg"
+    snd_dst = MOD / "sounds" / "voiceline" / "ash_cerb.ogg"
+    if snd_src.exists():
+        snd_dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(snd_src, snd_dst)
+    else:
+        print("  WARN missing Bob & Bosip sound", snd_src)
+
+    itb_props = [
+        stage_prop("ash1", "ITB/glitch/ash1", (-701, -300), (0.3, 0.3), 1.0, 10),
+        stage_prop("ash2", "ITB/glitch/ash2", (-701, -300), (0.7, 0.7), 1.0, 20),
+        stage_prop("ash3", "ITB/glitch/ash3", (-701, -300), (1.0, 1.0), 1.0, 30),
+        stage_prop("ash4", "ITB/glitch/ash4", (-701, -340), (1.0, 1.0), 1.0, 40),
+    ]
+    itb_chars = OrderedDict()
+    # Kade coordinates after all repositioning:
+    # GF (400-239, 130); Dad (100-30-380, 100+80-10); BF (770-70, 450+30).
+    itb_chars["bf"] = OrderedDict([
+        ("zIndex", 300), ("scale", 1), ("position", char_slot(char_info, "bf-ex-new", 700, 480)),
+        ("cameraOffsets", [0, 0]), ("scroll", [1, 1]),
+    ])
+    itb_chars["dad"] = OrderedDict([
+        ("zIndex", 200), ("scale", 1), ("position", char_slot(char_info, "ash-ex", -310, 170)),
+        ("cameraOffsets", [0, 0]), ("scroll", [1, 1]),
+    ])
+    itb_chars["gf"] = OrderedDict([
+        ("zIndex", 100), ("scale", 1), ("position", char_slot(char_info, "gf-ex", 161, 130)),
+        ("cameraOffsets", [0, 0]), ("scroll", [1, 1]),
+    ])
+    st = OrderedDict()
+    st["version"] = "1.0.2"
+    st["name"] = "ITB-Glitch"
+    st["cameraZoom"] = 0.7
+    st["directory"] = ""
+    st["characters"] = itb_chars
+    st["props"] = itb_props
+    write_json(stage_out / "ITB-Glitch.json", st)
+    STAGE_ANCHORS["ITB-Glitch"] = {"bf": [700, 480], "dad": [-310, 170], "gf": [161, 130]}
 
     # copy stage assets referenced directly by scripts (BMWG death sounds not needed)
     print("[stages] built", len(STAGES), "stages;", len(final_objs), "eclipse final objects")

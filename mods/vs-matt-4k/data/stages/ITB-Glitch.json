@@ -1,0 +1,130 @@
+{
+  "version": "1.0.2",
+  "name": "ITB-Glitch",
+  "cameraZoom": 0.7,
+  "directory": "",
+  "characters": {
+    "bf": {
+      "zIndex": 300,
+      "scale": 1,
+      "position": [
+        892.5,
+        870
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ],
+      "scroll": [
+        1,
+        1
+      ]
+    },
+    "dad": {
+      "zIndex": 200,
+      "scale": 1,
+      "position": [
+        -25.5,
+        847
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ],
+      "scroll": [
+        1,
+        1
+      ]
+    },
+    "gf": {
+      "zIndex": 100,
+      "scale": 1,
+      "position": [
+        513,
+        778
+      ],
+      "cameraOffsets": [
+        0,
+        0
+      ],
+      "scroll": [
+        1,
+        1
+      ]
+    }
+  },
+  "props": [
+    {
+      "zIndex": 10,
+      "danceEvery": 0,
+      "position": [
+        -701,
+        -300
+      ],
+      "scale": 1,
+      "name": "ash1",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.3,
+        0.3
+      ],
+      "assetPath": "ITB/glitch/ash1",
+      "animations": []
+    },
+    {
+      "zIndex": 20,
+      "danceEvery": 0,
+      "position": [
+        -701,
+        -300
+      ],
+      "scale": 1,
+      "name": "ash2",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        0.7,
+        0.7
+      ],
+      "assetPath": "ITB/glitch/ash2",
+      "animations": []
+    },
+    {
+      "zIndex": 30,
+      "danceEvery": 0,
+      "position": [
+        -701,
+        -300
+      ],
+      "scale": 1,
+      "name": "ash3",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        1,
+        1
+      ],
+      "assetPath": "ITB/glitch/ash3",
+      "animations": []
+    },
+    {
+      "zIndex": 40,
+      "danceEvery": 0,
+      "position": [
+        -701,
+        -340
+      ],
+      "scale": 1,
+      "name": "ash4",
+      "animType": "sparrow",
+      "isPixel": false,
+      "scroll": [
+        1,
+        1
+      ],
+      "assetPath": "ITB/glitch/ash4",
+      "animations": []
+    }
+  ]
+}
