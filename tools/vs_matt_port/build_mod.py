@@ -595,8 +595,12 @@ def convert_characters():
 
 
 def _bob_copy_image(rel):
-    src = BOB / "shared" / "images" / rel
-    dst = IMAGES / rel
+    _bob_copy_image_as(rel, rel)
+
+
+def _bob_copy_image_as(src_rel, dst_rel):
+    src = BOB / "shared" / "images" / src_rel
+    dst = IMAGES / dst_rel
     if not src.exists():
         print("  WARN missing Bob & Bosip image", src)
         return
@@ -1025,6 +1029,10 @@ def build_stages(char_info):
         _bob_copy_image("night/" + fn)
     for fn in ("ARE.png", "YOU.png", "READY.png", "1.png", "2.png", "3.png", "go.png"):
         _bob_copy_image(fn)
+    # Split EX ending: Kade looks up `night/amor_falling_lol` even though the
+    # shipped Bob & Bosip atlas lives under `endanimation`.
+    for ext in (".png", ".xml"):
+        _bob_copy_image_as("endanimation/amor_falling_lol" + ext, "night/amor_falling_lol" + ext)
     # Kade sets FlxSprite.scale directly without updateHitbox(), so its sprites
     # scale around the centered origin; v-slice calls updateHitbox() and keeps
     # the top-left anchor. Convert each scaled prop to the effective Kade
@@ -3272,7 +3280,11 @@ def generate_stage_scripts():
 
 
 NIGHT_STAGE_HS = r"""// Night stage (Split EX).
+import flixel.FlxSprite;
+import funkin.Paths;
 import funkin.modding.events.HitNoteScriptEvent;
+import funkin.modding.events.ScriptEvent;
+import funkin.modding.events.SongRetryEvent;
 import funkin.modding.events.UpdateScriptEvent;
 import funkin.play.PlayState;
 import funkin.play.stage.Stage;
@@ -3280,13 +3292,28 @@ import funkin.play.stage.StageProp;
 
 class NightStage extends Stage
 {
+  var fallSprite:FlxSprite = null;
+
   public function new()
   {
     super("night");
   }
 
+  function cleanupFallSprite():Void
+  {
+    if (fallSprite != null)
+    {
+      try { remove(fallSprite); } catch (e:Dynamic) { }
+      try { fallSprite.destroy(); } catch (e:Dynamic) { }
+      fallSprite = null;
+    }
+    var dadRestore = getDad();
+    if (dadRestore != null) dadRestore.alpha = 1.0;
+  }
+
   override function buildStage():Void
   {
+    fallSprite = null;
     super.buildStage();
     // Split EX only ships in its EX form, so the small animated bobsip prop
     // (hidden in Kade's EX difficulty) is always excluded.
@@ -3296,6 +3323,18 @@ class NightStage extends Stage
       bobsip.visible = false;
       bobsip.alpha = 0;
     }
+  }
+
+  override function onSongRetry(event:SongRetryEvent):Void
+  {
+    super.onSongRetry(event);
+    cleanupFallSprite();
+  }
+
+  override function onDestroy(event:ScriptEvent):Void
+  {
+    cleanupFallSprite();
+    super.onDestroy(event);
   }
 
   override function onUpdate(event:UpdateScriptEvent):Void
@@ -3325,6 +3364,20 @@ class NightStage extends Stage
     {
       dad.holdTimer = 0;
       dad.playAnimation("drop", true);
+      // Kade Split EX: the final drop hides Amorex and plays the full
+      // falling-off-the-chair ending sprite in his place.
+      if (fallSprite == null)
+      {
+        fallSprite = new FlxSprite(dad.x - 100.0, dad.y - 100.0);
+        fallSprite.antialiasing = true;
+        fallSprite.frames = Paths.getSparrowAtlas("night/amor_falling_lol");
+        fallSprite.animation.addByPrefix("fall", "amor_falling_lol instance 1", 24, false);
+        fallSprite.animation.play("fall");
+        fallSprite.zIndex = 350;
+        dad.alpha = 0;
+        add(fallSprite);
+        refresh();
+      }
       return;
     }
     var pc = getNamedProp("pc");
