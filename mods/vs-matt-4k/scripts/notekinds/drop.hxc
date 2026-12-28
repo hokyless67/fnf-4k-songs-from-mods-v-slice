@@ -1,0 +1,23 @@
+import funkin.play.notes.notekind.NoteKind;
+import funkin.modding.events.NoteScriptEvent;
+import funkin.modding.events.HitNoteScriptEvent;
+
+class SplitDropNoteKind extends NoteKind
+{
+  public function new()
+  {
+    super("drop", "Split EX Drop", null, null, true, "", true);
+  }
+
+  override function onNoteIncoming(event:NoteScriptEvent):Void
+  {
+    super.onNoteIncoming(event);
+    if (event.note != null) event.note.visible = false;
+  }
+
+  override function onNoteHit(event:HitNoteScriptEvent):Void
+  {
+    super.onNoteHit(event);
+    if (event.note != null) event.note.visible = false;
+  }
+}

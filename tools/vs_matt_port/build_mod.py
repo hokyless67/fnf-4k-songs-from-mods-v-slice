@@ -2717,8 +2717,11 @@ def generate_stage_scripts():
 
 
 NIGHT_STAGE_HS = r"""// Night stage (Split EX).
+import funkin.modding.events.HitNoteScriptEvent;
+import funkin.modding.events.UpdateScriptEvent;
 import funkin.play.PlayState;
 import funkin.play.stage.Stage;
+import funkin.play.stage.StageProp;
 
 class NightStage extends Stage
 {
@@ -2737,6 +2740,47 @@ class NightStage extends Stage
     {
       bobsip.visible = false;
       bobsip.alpha = 0;
+    }
+  }
+
+  override function onUpdate(event:UpdateScriptEvent):Void
+  {
+    super.onUpdate(event);
+    var dad = getDad();
+    if (dad == null) return;
+    // Kade Split EX: PC idles whenever Amorex is idling.
+    if (dad.getCurrentAnimation() == "idle")
+    {
+      var pc = getNamedProp("pc");
+      if (pc != null && pc.animation != null)
+      {
+        pc.animation.play("idle");
+      }
+    }
+  }
+
+  override function onNoteHit(event:HitNoteScriptEvent):Void
+  {
+    super.onNoteHit(event);
+    if (event.eventCanceled || event.note == null || event.note.noteData == null) return;
+    if (event.note.noteData.getMustHitNote()) return;
+    var dad = getDad();
+    if (dad == null) return;
+    if (event.note.kind == "drop")
+    {
+      dad.holdTimer = 0;
+      dad.playAnimation("drop", true);
+      return;
+    }
+    var pc = getNamedProp("pc");
+    if (pc != null && pc.animation != null)
+    {
+      var dir:Int = event.note.noteData.getDirection();
+      var anim:String = "singLEFT";
+      if (dir == 1) anim = "singDOWN";
+      else if (dir == 2) anim = "singUP";
+      else if (dir == 3) anim = "singRIGHT";
+      pc.animation.play(anim, true);
     }
   }
 }
@@ -3043,6 +3087,31 @@ class NoAnimationNoteKind extends NoteKind
   public function new()
   {
     super("no-animation", "No Animation (VS Matt)", null, null, true, "");
+  }
+}
+""")
+    # Split EX hidden drop note (Kade: invisible, no sing anim, no receptor confirm)
+    write_text(SCRIPTS / "notekinds" / "drop.hxc", """import funkin.play.notes.notekind.NoteKind;
+import funkin.modding.events.NoteScriptEvent;
+import funkin.modding.events.HitNoteScriptEvent;
+
+class SplitDropNoteKind extends NoteKind
+{
+  public function new()
+  {
+    super("drop", "Split EX Drop", null, null, true, "", true);
+  }
+
+  override function onNoteIncoming(event:NoteScriptEvent):Void
+  {
+    super.onNoteIncoming(event);
+    if (event.note != null) event.note.visible = false;
+  }
+
+  override function onNoteHit(event:HitNoteScriptEvent):Void
+  {
+    super.onNoteHit(event);
+    if (event.note != null) event.note.visible = false;
   }
 }
 """)

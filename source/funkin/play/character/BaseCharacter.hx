@@ -326,7 +326,7 @@ class BaseCharacter extends Bopper
 
     if ((animationName.endsWith(Constants.ANIMATION_END_SUFFIX) && !animationName.startsWith('idle') && !animationName.startsWith('dance'))
       || animationName.startsWith('combo')
-      || animationName.startsWith('drop'))
+      || (animationName.startsWith('drop') && animationName != 'drop'))
     {
       // Force the character to play the idle after the animation ends.
       this.dance(true);
@@ -488,6 +488,8 @@ class BaseCharacter extends Bopper
 
       // Prevent dancing while a non-idle special animation is playing.
       var currentAnimation:String = getCurrentAnimation();
+      // Kade-style "drop" cutscene animations hold their final frame until another note hits.
+      if (currentAnimation == 'drop') return;
       if (!currentAnimation.startsWith('dance') && !currentAnimation.startsWith('idle') && !isAnimationFinished()) return;
     }
 

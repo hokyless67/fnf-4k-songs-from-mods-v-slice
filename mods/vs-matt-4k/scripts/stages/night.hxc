@@ -1,6 +1,9 @@
 // Night stage (Split EX).
+import funkin.modding.events.HitNoteScriptEvent;
+import funkin.modding.events.UpdateScriptEvent;
 import funkin.play.PlayState;
 import funkin.play.stage.Stage;
+import funkin.play.stage.StageProp;
 
 class NightStage extends Stage
 {
@@ -19,6 +22,47 @@ class NightStage extends Stage
     {
       bobsip.visible = false;
       bobsip.alpha = 0;
+    }
+  }
+
+  override function onUpdate(event:UpdateScriptEvent):Void
+  {
+    super.onUpdate(event);
+    var dad = getDad();
+    if (dad == null) return;
+    // Kade Split EX: PC idles whenever Amorex is idling.
+    if (dad.getCurrentAnimation() == "idle")
+    {
+      var pc = getNamedProp("pc");
+      if (pc != null && pc.animation != null)
+      {
+        pc.animation.play("idle");
+      }
+    }
+  }
+
+  override function onNoteHit(event:HitNoteScriptEvent):Void
+  {
+    super.onNoteHit(event);
+    if (event.eventCanceled || event.note == null || event.note.noteData == null) return;
+    if (event.note.noteData.getMustHitNote()) return;
+    var dad = getDad();
+    if (dad == null) return;
+    if (event.note.kind == "drop")
+    {
+      dad.holdTimer = 0;
+      dad.playAnimation("drop", true);
+      return;
+    }
+    var pc = getNamedProp("pc");
+    if (pc != null && pc.animation != null)
+    {
+      var dir:Int = event.note.noteData.getDirection();
+      var anim:String = "singLEFT";
+      if (dir == 1) anim = "singDOWN";
+      else if (dir == 2) anim = "singUP";
+      else if (dir == 3) anim = "singRIGHT";
+      pc.animation.play(anim, true);
     }
   }
 }

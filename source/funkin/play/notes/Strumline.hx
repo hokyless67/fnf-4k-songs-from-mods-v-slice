@@ -958,7 +958,8 @@ class Strumline extends FlxSpriteGroup
    */
   public function hitNote(note:NoteSprite, removeNote:Bool = true):Void
   {
-    playConfirm(note.direction);
+    var hitNoteKind:Null<NoteKind> = NoteKindManager.getNoteKind(note.kind);
+    if (hitNoteKind == null || !hitNoteKind.noStrumAnim) playConfirm(note.direction);
     note.hasBeenHit = true;
 
     if (removeNote)

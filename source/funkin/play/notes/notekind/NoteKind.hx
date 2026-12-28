@@ -34,6 +34,11 @@ class NoteKind implements INoteScriptedClass
   public var suffix:String;
 
   /**
+   * Whether to skip the receptor's confirm animation when this note is hit.
+   */
+  public var noStrumAnim:Bool;
+
+  /**
    * Custom parameters for the chart editor
    */
   public var params:Array<NoteKindParam>;
@@ -45,7 +50,8 @@ class NoteKind implements INoteScriptedClass
    */
   public var scoreable(default, default):Bool = true;
 
-  public function new(noteKind:String, description:String = "", ?noteStyleId:String, ?params:Array<NoteKindParam>, ?noanim:Bool, ?suffix:String)
+  public function new(noteKind:String, description:String = "", ?noteStyleId:String, ?params:Array<NoteKindParam>, ?noanim:Bool, ?suffix:String,
+      ?noStrumAnim:Bool)
   {
     this.noteKind = noteKind;
     this.description = description;
@@ -53,6 +59,7 @@ class NoteKind implements INoteScriptedClass
     this.params = params ?? [];
     this.noanim = noanim ?? false;
     this.suffix = suffix ?? '';
+    this.noStrumAnim = noStrumAnim ?? false;
   }
 
   public function toString():String
