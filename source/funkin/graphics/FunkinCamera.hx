@@ -3,6 +3,7 @@ package funkin.graphics;
 import animate.internal.RenderTexture;
 import flash.geom.ColorTransform;
 import flixel.FlxCamera;
+import flixel.FlxG;
 import flixel.graphics.FlxGraphic;
 import flixel.graphics.frames.FlxFrame;
 import flixel.math.FlxMatrix;
@@ -125,6 +126,28 @@ class FunkinCamera extends FlxCamera
     _cameraTexture = FixedBitmapData.create(this.width, this.height);
 
     crossCameraBlending = false;
+  }
+
+  /**
+   * Replacement for FlxCamera's internal canvas matrix.
+   *
+   * FlxCamera 6.1.2 translates the canvas by the camera's `x`/`y` even though
+   * `flashSprite` is already positioned using `x`/`y`. That double-applies the
+   * camera position: content shifts right/down inside its own clipping rect and
+   * pointer/touch coordinates no longer match what is rendered. Omitting the
+   * extra translation keeps `camera.x`/`camera.y` behaving as documented.
+   */
+  override function __get__rotated__matrix():FlxMatrix
+  {
+    __angleMatrix.identity();
+    __angleMatrix.translate(-width * 0.5, -height * 0.5);
+    if (shakeMatrixFix) __angleMatrix.translate(_fxShakeXOffset, _fxShakeYOffset);
+    __angleMatrix.scale(scaleX, scaleY);
+    if (!(_sinScrollAngle == 0 && _sinScrollAngle == 1))
+      __angleMatrix.rotateWithTrig(_cosScrollAngle, _sinScrollAngle);
+    __angleMatrix.translate(width * 0.5, height * 0.5);
+    __angleMatrix.scale(FlxG.scaleMode.scale.x, FlxG.scaleMode.scale.y);
+    return __angleMatrix;
   }
 
   override function drawPixels(?frame:FlxFrame, ?pixels:BitmapData, matrix:FlxMatrix, ?transform:ColorTransform, ?blend:BlendMode, ?smoothing:Bool = false,
