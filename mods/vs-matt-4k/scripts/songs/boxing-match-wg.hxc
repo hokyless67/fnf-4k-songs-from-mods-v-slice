@@ -15,6 +15,7 @@ import openfl.utils.Assets;
 import funkin.Conductor;
 import funkin.Paths;
 import funkin.modding.events.ScriptEvent;
+import funkin.modding.events.PauseScriptEvent;
 import funkin.modding.events.SongRetryEvent;
 import funkin.modding.events.SongEventScriptEvent;
 import funkin.modding.events.SongTimeScriptEvent;
@@ -2858,6 +2859,16 @@ class BoxingMatchWgSong extends Song
     initialized = false;
   }
 
+  override function onPause(event:PauseScriptEvent):Void {
+    super.onPause(event);
+    pauseMidVideos();
+  }
+
+  override function onResume(event:ScriptEvent):Void {
+    super.onResume(event);
+    resumeMidVideos();
+  }
+
   override function onUpdate(event:UpdateScriptEvent):Void {
     super.onUpdate(event);
     processModchart();
@@ -2933,23 +2944,104 @@ class BoxingMatchWgSong extends Song
   }
 
 
-  var midVideos:Map<String, Dynamic> = ["__none__" => null];
+  var preloadedMidVideos:Map<String, Dynamic> = ["__none__" => null];
+  var preloadedMidVideoList:Array<Dynamic> = [];
   var activeVideos:Array<Dynamic> = [];
   var activeVideoBackdrop:FlxSprite = null;
   var pendingVideoCleanup:Bool = false;
+  var midVideosPausedByMenu:Bool = false;
+
+  function makeMidVideoSprite(name:String):Dynamic {
+    var ps = PlayState.instance;
+    if (ps == null) return null;
+    var vid:Dynamic = null;
+    try {
+      vid = new FunkinVideoSprite(0, 0);
+    } catch (e:Dynamic) {
+      return null;
+    }
+    if (vid == null) return null;
+    try {
+      // Psych's mid-song videos are silent overlays; they never pause the song.
+      // Mute the video track: the original plays mid-song videos at volume 0.
+      vid.bitmap.volumeAdjust = 0.0;
+      vid.bitmap.volume = 0.0;
+    } catch (e:Dynamic) { }
+    try {
+      vid.bitmap.onFormatSetup.add(function():Void {
+        if (vid.bitmap != null && vid.bitmap.bitmapData != null) {
+          var sc:Float = Math.min(FlxG.width / vid.bitmap.bitmapData.width, FlxG.height / vid.bitmap.bitmapData.height);
+          vid.setGraphicSize(vid.bitmap.bitmapData.width * sc, vid.bitmap.bitmapData.height * sc);
+          vid.updateHitbox();
+          vid.screenCenter();
+        }
+      });
+      vid.bitmap.onEndReached.add(function():Void {
+        if (activeVideos.indexOf(vid) >= 0) pendingVideoCleanup = true;
+      });
+      vid.bitmap.onEncounteredError.add(function(msg:String):Void {
+        if (activeVideos.indexOf(vid) >= 0) pendingVideoCleanup = true;
+      });
+    } catch (e:Dynamic) { }
+    vid.scrollFactor.set(0, 0);
+    vid.visible = false;
+    vid.active = false;
+    ps.add(vid);
+    ps.refresh();
+    return vid;
+  }
 
   function preloadMidVideo(name:String):Void {
-    // Videos are loaded on demand; nothing to preload explicitly.
+    // Open and prepare the video during the loading/countdown so that starting
+    // it on the exact chart step has no load delay and stays in sync with audio.
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    if (preloadedMidVideos.exists(name)) {
+      var existing:Dynamic = preloadedMidVideos.get(name);
+      if (existing != null) return;
+    }
+    var path:String = Paths.videos(name);
+    if (!Assets.exists(path)) return;
+    var vid:Dynamic = makeMidVideoSprite(name);
+    if (vid == null) return;
+    var opts:Array<String> = [":sub-language=none", ":audio-language=English"];
+    var ok:Bool = false;
+    try {
+      ok = vid.precache(path, opts);
+    } catch (e:Dynamic) {
+      ok = false;
+    }
+    if (!ok) {
+      try { if (ps != null) ps.remove(vid); } catch (e:Dynamic) { }
+      try { vid.destroy(); } catch (e:Dynamic) { }
+      return;
+    }
+    preloadedMidVideos.set(name, vid);
+    preloadedMidVideoList.push(vid);
+  }
+
+  function takePreloadedVideo(name:String):Dynamic {
+    var vid:Dynamic = null;
+    if (preloadedMidVideos.exists(name)) vid = preloadedMidVideos.get(name);
+    if (vid == null) return null;
+    preloadedMidVideos.set(name, null);
+    var idx:Int = preloadedMidVideoList.indexOf(vid);
+    if (idx >= 0) preloadedMidVideoList[idx] = null;
+    return vid;
+  }
+
+  function destroyVideoSprite(v:Dynamic):Void {
+    if (v == null) return;
+    var ps = PlayState.instance;
+    try { v.stop(); } catch (e:Dynamic) { }
+    try { if (ps != null) ps.remove(v); } catch (e:Dynamic) { }
+    try { v.destroy(); } catch (e:Dynamic) { }
   }
 
   function stopActiveVideos():Void {
     var ps = PlayState.instance;
     for (v in activeVideos) {
-      if (v != null) {
-        try { v.stop(); } catch (e:Dynamic) { }
-        try { if (ps != null) ps.remove(v); } catch (e:Dynamic) { }
-        try { v.destroy(); } catch (e:Dynamic) { }
-      }
+      destroyVideoSprite(v);
     }
     activeVideos = [];
     if (activeVideoBackdrop != null) {
@@ -2958,6 +3050,39 @@ class BoxingMatchWgSong extends Song
       activeVideoBackdrop = null;
     }
     pendingVideoCleanup = false;
+    midVideosPausedByMenu = false;
+  }
+
+  function clearPreloadedVideos():Void {
+    for (v in preloadedMidVideoList) {
+      if (v != null) destroyVideoSprite(v);
+    }
+    preloadedMidVideoList = [];
+    preloadedMidVideos = ["__none__" => null];
+  }
+
+  function pauseMidVideos():Void {
+    if (activeVideos.length == 0) return;
+    var pausedAny:Bool = false;
+    for (v in activeVideos) {
+      if (v != null) {
+        try {
+          v.pause();
+          pausedAny = true;
+        } catch (e:Dynamic) { }
+      }
+    }
+    if (pausedAny) midVideosPausedByMenu = true;
+  }
+
+  function resumeMidVideos():Void {
+    if (!midVideosPausedByMenu) return;
+    midVideosPausedByMenu = false;
+    for (v in activeVideos) {
+      if (v != null) {
+        try { v.resume(); } catch (e:Dynamic) { }
+      }
+    }
   }
 
   function cleanupMidVideo():Void {
@@ -2967,6 +3092,7 @@ class BoxingMatchWgSong extends Song
 
   function cleanupVideoAndCameraState():Void {
     stopActiveVideos();
+    clearPreloadedVideos();
     camSectionInited = false;
     lastCamSection = -1;
   }
@@ -2997,13 +3123,13 @@ class BoxingMatchWgSong extends Song
     stopActiveVideos();
     var path:String = Paths.videos(name);
     if (!Assets.exists(path)) return;
-    var vid:Dynamic = null;
-    try {
-      vid = new FunkinVideoSprite(0, 0);
-    } catch (e:Dynamic) {
-      return;
+    var vid:Dynamic = takePreloadedVideo(name);
+    var needsLoad:Bool = false;
+    if (vid == null) {
+      vid = makeMidVideoSprite(name);
+      if (vid == null) return;
+      needsLoad = true;
     }
-    if (vid == null) return;
     // Psych's mid-song videos are silent overlays; they never pause the song.
     // placeOnHUD == false (default): draw on the top cutscene camera over the HUD.
     // placeOnHUD == true: draw on camHUD behind the notes/HUD, covering the stage.
@@ -3020,42 +3146,35 @@ class BoxingMatchWgSong extends Song
     backdrop.zIndex = bgIndex;
     vid.cameras = [cam];
     vid.zIndex = vidIndex;
+    vid.visible = true;
     vid.active = false;
-    try {
-      // Mute the video track: the original plays mid-song videos at volume 0.
-      vid.bitmap.volumeAdjust = 0.0;
-      vid.bitmap.volume = 0.0;
-    } catch (e:Dynamic) { }
-    try {
-      vid.bitmap.onFormatSetup.add(function():Void {
-        if (vid.bitmap != null && vid.bitmap.bitmapData != null) {
-          var sc:Float = Math.min(FlxG.width / vid.bitmap.bitmapData.width, FlxG.height / vid.bitmap.bitmapData.height);
-          vid.setGraphicSize(vid.bitmap.bitmapData.width * sc, vid.bitmap.bitmapData.height * sc);
-          vid.updateHitbox();
-          vid.screenCenter();
-        }
-      });
-    } catch (e:Dynamic) { }
+    try { vid.alpha = 1.0; } catch (e:Dynamic) { }
     ps.add(backdrop);
-    ps.add(vid);
     ps.refresh();
-    try {
-      vid.bitmap.onEndReached.add(function():Void {
-        pendingVideoCleanup = true;
-      });
-      vid.bitmap.onEncounteredError.add(function(msg:String):Void {
-        pendingVideoCleanup = true;
-      });
-    } catch (e:Dynamic) { }
     var opts:Array<String> = [":sub-language=none", ":audio-language=English"];
-    if (vid.load(path, opts) && vid.play()) {
+    var started:Bool = false;
+    try {
+      if (needsLoad) {
+        if (vid.load(path, opts)) {
+          try { vid.bitmap.position = 0.0; } catch (e:Dynamic) { }
+          started = vid.play();
+        }
+      } else {
+        // Preloaded and paused at the first frame: start immediately on the beat.
+        try { vid.bitmap.position = 0.0; } catch (e:Dynamic) { }
+        started = vid.play();
+      }
+    } catch (e:Dynamic) {
+      started = false;
+    }
+    if (started) {
       activeVideos.push(vid);
       activeVideoBackdrop = backdrop;
+      midVideosPausedByMenu = false;
     } else {
-      try { vid.destroy(); } catch (e:Dynamic) { }
-      ps.remove(vid);
+      destroyVideoSprite(vid);
+      try { ps.remove(backdrop); } catch (e:Dynamic) { }
       try { backdrop.destroy(); } catch (e:Dynamic) { }
-      ps.remove(backdrop);
     }
   }
   function setupTitle():Void {
