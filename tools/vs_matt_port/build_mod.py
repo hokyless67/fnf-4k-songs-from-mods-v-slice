@@ -2132,6 +2132,19 @@ def generate_song_scripts(shader_meta):
         body.append(cutscene_songstart := generate_cutscene_songstart(sid))
         body.append("  }")
         body.append("")
+        if sid == "split-ex":
+            # Split EX's instrumental contains its own intro countdown; skip the vanilla countdown.
+            body.append("  override function onCountdownStart(event:CountdownScriptEvent):Void {")
+            body.append("    super.onCountdownStart(event);")
+            body.append("    event.cancelEvent();")
+            body.append("    var ps = PlayState.instance;")
+            body.append("    if (ps == null) return;")
+            body.append("    ps.isInCountdown = true;")
+            body.append("    ps.isInCutscene = false;")
+            body.append("    ps.camHUD.visible = true;")
+            body.append("    Conductor.instance.update(ps.startTimestamp);")
+            body.append("  }")
+            body.append("")
         # onSongEnd
         body.append("  override function onSongEnd(event:ScriptEvent):Void {")
         body.append("    super.onSongEnd(event);")

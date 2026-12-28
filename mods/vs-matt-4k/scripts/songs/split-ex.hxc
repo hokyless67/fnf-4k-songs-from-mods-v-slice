@@ -268,6 +268,17 @@ class SplitExSong extends Song
 
   }
 
+  override function onCountdownStart(event:CountdownScriptEvent):Void {
+    super.onCountdownStart(event);
+    event.cancelEvent();
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    ps.isInCountdown = true;
+    ps.isInCutscene = false;
+    ps.camHUD.visible = true;
+    Conductor.instance.update(ps.startTimestamp);
+  }
+
   override function onSongEnd(event:ScriptEvent):Void {
     super.onSongEnd(event);
 
