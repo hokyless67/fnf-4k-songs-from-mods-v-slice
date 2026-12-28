@@ -1,0 +1,140 @@
+{
+  "version": "1.0.2",
+  "name": "gf-ex",
+  "renderType": "sparrow",
+  "assetPath": "characters/extra/GF_ass_sets_outfit",
+  "scale": 1,
+  "healthIcon": {
+    "id": "gf-ex"
+  },
+  "flipX": false,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    0,
+    0
+  ],
+  "singTime": 4,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "danceRight",
+  "animations": [
+    {
+      "name": "singLEFT",
+      "prefix": "GF left note",
+      "offsets": [
+        0,
+        -19
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "GF Right Note",
+      "offsets": [
+        0,
+        -20
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "GF Up Note",
+      "offsets": [
+        0,
+        4
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "GF Down Note",
+      "offsets": [
+        0,
+        -20
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "alright",
+      "prefix": "GF Alright",
+      "offsets": [
+        0,
+        -6
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "spin",
+      "prefix": "GF go for a spin",
+      "offsets": [
+        0,
+        -8
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "danceLeft",
+      "prefix": "GF Dancing Beat",
+      "offsets": [
+        0,
+        -9
+      ],
+      "looped": false,
+      "frameRate": 24,
+      "frameIndices": [
+        30,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ]
+    },
+    {
+      "name": "danceRight",
+      "prefix": "GF Dancing Beat",
+      "offsets": [
+        0,
+        -9
+      ],
+      "looped": false,
+      "frameRate": 24,
+      "frameIndices": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ]
+    }
+  ]
+}

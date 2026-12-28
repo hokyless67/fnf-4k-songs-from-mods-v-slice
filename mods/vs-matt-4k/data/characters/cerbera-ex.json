@@ -1,0 +1,75 @@
+{
+  "version": "1.0.2",
+  "name": "cerbera-ex",
+  "renderType": "sparrow",
+  "assetPath": "characters/extra/CerbEX",
+  "scale": 1,
+  "healthIcon": {
+    "id": "cerbera-ex"
+  },
+  "flipX": false,
+  "offsets": [
+    0,
+    0
+  ],
+  "cameraOffsets": [
+    0,
+    0
+  ],
+  "singTime": 4,
+  "danceEvery": 2.0,
+  "isPixel": false,
+  "startingAnimation": "idle",
+  "animations": [
+    {
+      "name": "idle",
+      "prefix": "Cerb idle dance",
+      "offsets": [
+        0,
+        0
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singUP",
+      "prefix": "Cerb Sing Note UP",
+      "offsets": [
+        28,
+        60
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singDOWN",
+      "prefix": "Cerb Sing Note DOWN",
+      "offsets": [
+        -32,
+        -27
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singLEFT",
+      "prefix": "Cerb Sing Note LEFT",
+      "offsets": [
+        19,
+        -17
+      ],
+      "looped": false,
+      "frameRate": 24
+    },
+    {
+      "name": "singRIGHT",
+      "prefix": "Cerb Sing Note RIGHT",
+      "offsets": [
+        -30,
+        -8
+      ],
+      "looped": false,
+      "frameRate": 24
+    }
+  ]
+}

@@ -650,7 +650,7 @@ def build_split_ex_notestyles():
         ("red hold piece", "red hold end"),
     ]
 
-    for skin in ("bf", "amor"):
+    for skin in ("bf", "amor", "ash", "cerbera"):
         for ext in (".png", ".xml"):
             shutil.copy2(notes_src / f"{skin}{ext}", notes_dst / f"{skin}{ext}")
 
@@ -692,6 +692,9 @@ def build_split_ex_notestyles():
     for style_id, skin, name in (
         ("split-ex", "bf", "Split EX (BF)"),
         ("split-ex-opponent", "amor", "Split EX (Amor)"),
+        ("intertwined-ex", "bf", "Intertwined EX (BF)"),
+        ("intertwined-ex-opponent", "ash", "Intertwined EX (Ash)"),
+        ("intertwined-ex-cerbera", "cerbera", "Intertwined EX (Cerbera)"),
     ):
         assets = OrderedDict()
         assets["note"] = OrderedDict([
@@ -760,11 +763,32 @@ def _bob_character(cid, asset_path, animations, starting, icon_id, flip_x=False)
     write_json(DATA / "characters" / f"{cid}.json", cd)
 
 
+def _bob_sparrow_info(rel, idle_prefix):
+    path = BOB / "shared" / "images" / rel
+    fw, fh, _, _ = sparrow_idle_info(path, idle_prefix)
+    return {
+        "src": {"position": [0, 0]},
+        "renderType": "sparrow",
+        "fw": fw,
+        "fh": fh,
+        "idleOffsets": [0.0, 0.0],
+        "idleAnim": "idle",
+        "scale": 1,
+        "image": rel,
+    }
+
+
 def convert_bob_ex_characters():
     # bf-night-ex: real atlas symbols are bf_idle_fdg / bf_{left,right,up,down}[_miss].
     _bob_copy_icon("bf-ex", "bf-ex.png")
     _bob_copy_icon("gf-ex", "gf-ex.png")
     _bob_copy_icon("amorex", "amorex.png")
+    # Intertwined EX uses the EX variants of Ash, Cerberus and BF.
+    # Kade's HealthIcon case for ash-ex/cerbera-ex loads the 12-frame
+    # icons/ash-n-cerbex sheet (prefixes ash-ex / smallcerbash-ex /
+    # smallashcerb-ex / ashcerb-ex).
+    _bob_copy_icon("ash-ex", "ash-n-cerbex.png")
+    _bob_copy_icon("cerbera-ex", "ash-n-cerbex.png")
     _bob_copy_image("characters/extra/BoyFriend_Assets_EX_night.png")
     _bob_copy_image("characters/extra/BoyFriend_Assets_EX_night.xml")
     # The EX night atlas is an Adobe Animate export whose per-animation canvases
@@ -812,7 +836,76 @@ def convert_bob_ex_characters():
         _bob_anim("drop", "Amor drop", [138, 94], False),
     ]
     _bob_character("amorex", "characters/extra/amorex", amor_anims, "idle", "amorex")
-    return {"bf-night-ex": {}, "gf-night-ex": {}, "amorex": {}}
+
+    # gf-ex: Intertwined EX Girlfriend (GF_ass_sets_outfit).
+    _bob_copy_image("characters/extra/GF_ass_sets_outfit.png")
+    _bob_copy_image("characters/extra/GF_ass_sets_outfit.xml")
+    gf_ex_anims = [
+        _bob_anim("singLEFT", "GF left note", [0, -19], False),
+        _bob_anim("singRIGHT", "GF Right Note", [0, -20], False),
+        _bob_anim("singUP", "GF Up Note", [0, 4], False),
+        _bob_anim("singDOWN", "GF Down Note", [0, -20], False),
+        _bob_anim("alright", "GF Alright", [0, -6], False),
+        _bob_anim("spin", "GF go for a spin", [0, -8], False),
+        _bob_anim("danceLeft", "GF Dancing Beat", [0, -9], False, indices=[30] + list(range(0, 15))),
+        _bob_anim("danceRight", "GF Dancing Beat", [0, -9], False, indices=list(range(15, 30))),
+    ]
+    _bob_character("gf-ex", "characters/extra/GF_ass_sets_outfit", gf_ex_anims, "danceRight", "gf-ex")
+
+    # ash-ex: Intertwined EX opponent (ASHEX). Kade reuses the ASH idle
+    # prefixes with the same 0..12 / 13..25 dance split and EX sing offsets.
+    _bob_copy_image("characters/extra/ASHEX.png")
+    _bob_copy_image("characters/extra/ASHEX.xml")
+    ash_ex_anims = [
+        _bob_anim("danceLeft", "ASH idle dance", [0, 0], False, indices=list(range(0, 13))),
+        _bob_anim("danceRight", "ASH idle dance", [0, 0], False, indices=list(range(13, 26))),
+        _bob_anim("danceRightStatic", "ASH idle dance", [0, 0], False, indices=[0]),
+        _bob_anim("singUP", "ASH Sing Note UP", [73, 45], False),
+        _bob_anim("singDOWN", "ASH Sing Note DOWN", [-25, -53], False),
+        _bob_anim("singLEFT", "ASH Sing Note LEFT", [-68, 6], False),
+        _bob_anim("singRIGHT", "ASH Sing Note RIGHT", [16, -23], False),
+    ]
+    _bob_character("ash-ex", "characters/extra/ASHEX", ash_ex_anims, "danceRight", "ash-ex")
+
+    # cerbera-ex: second opponent character (CerbEX) used by cerb/duet notes.
+    _bob_copy_image("characters/extra/CerbEX.png")
+    _bob_copy_image("characters/extra/CerbEX.xml")
+    cerb_ex_anims = [
+        _bob_anim("idle", "Cerb idle dance", [0, 0], False),
+        _bob_anim("singUP", "Cerb Sing Note UP", [28, 60], False),
+        _bob_anim("singDOWN", "Cerb Sing Note DOWN", [-32, -27], False),
+        _bob_anim("singLEFT", "Cerb Sing Note LEFT", [19, -17], False),
+        _bob_anim("singRIGHT", "Cerb Sing Note RIGHT", [-30, -8], False),
+    ]
+    _bob_character("cerbera-ex", "characters/extra/CerbEX", cerb_ex_anims, "idle", "cerbera-ex")
+
+    # bf-ex-new: Intertwined EX Boyfriend (EX_BF atlas).
+    _bob_copy_image("characters/extra/EX_BF.png")
+    _bob_copy_image("characters/extra/EX_BF.xml")
+    bf_ex_new_anims = [
+        _bob_anim("idle", "bf_idle_fdg instance 1", [-5, 0], False),
+        _bob_anim("singUP", "bf_up instance 1", [25, 57], False),
+        _bob_anim("singLEFT", "bf_left instance 1", [0, 0], False),
+        _bob_anim("singRIGHT", "bf_right instance 1", [-35, 12], False),
+        _bob_anim("singDOWN", "bf_down instance 1", [-10, 76], False),
+        _bob_anim("singUPmiss", "bf_up_miss instance 1", [23, 57], False),
+        _bob_anim("singLEFTmiss", "bf_left_miss instance 1", [-2, 1], False),
+        _bob_anim("singRIGHTmiss", "bf_right_miss instance 1", [-42, 9], False),
+        _bob_anim("singDOWNmiss", "bf_down_miss instance 1", [-20, 75], False),
+        _bob_anim("firstDeath", "bf_gameover_1 instance 1", [97, 158], False),
+        _bob_anim("deathLoop", "bf_gameover_2 instance 1", [88, 164], True),
+        _bob_anim("deathConfirm", "bf_gameover_3 instance 1", [215, 225], False),
+    ]
+    _bob_character("bf-ex-new", "characters/extra/EX_BF", bf_ex_new_anims, "idle", "bf-ex", True)
+    return {
+        "bf-night-ex": _bob_sparrow_info("characters/extra/BoyFriend_Assets_EX_night", "bf_idle_fdg instance"),
+        "gf-night-ex": _bob_sparrow_info("characters/extra/GF_ass_sets_outfit_with_bb", "GF Dancing Beat EX instance 1"),
+        "amorex": _bob_sparrow_info("characters/extra/amorex", "Amor idle dance"),
+        "gf-ex": _bob_sparrow_info("characters/extra/GF_ass_sets_outfit", "GF Dancing Beat"),
+        "ash-ex": _bob_sparrow_info("characters/extra/ASHEX", "ASH idle dance"),
+        "cerbera-ex": _bob_sparrow_info("characters/extra/CerbEX", "Cerb idle dance"),
+        "bf-ex-new": _bob_sparrow_info("characters/extra/EX_BF", "bf_idle_fdg instance 1"),
+    }
 
 
 # ---------------------------------------------------------------------------
