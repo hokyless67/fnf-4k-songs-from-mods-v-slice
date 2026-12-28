@@ -2435,7 +2435,7 @@ HELPERS_HS = r"""
     if (vid == null) return null;
     try {
       // Psych's mid-song videos are silent overlays; they never pause the song.
-      // Mute the video track: the original plays mid-song videos at volume 0.
+      // Disable audio output entirely so LibVLC cannot interfere with OpenAL music.
       vid.bitmap.volumeAdjust = 0.0;
       vid.bitmap.volume = 0.0;
     } catch (e:Dynamic) { }
@@ -2476,7 +2476,7 @@ HELPERS_HS = r"""
     if (!Assets.exists(path)) return;
     var vid:Dynamic = makeMidVideoSprite(name);
     if (vid == null) return;
-    var opts:Array<String> = [":sub-language=none", ":audio-language=English"];
+    var opts:Array<String> = [":no-audio", ":sub-language=none"];
     var ok:Bool = false;
     try {
       ok = vid.precache(path, opts);
@@ -2623,7 +2623,7 @@ HELPERS_HS = r"""
     try { vid.alpha = 1.0; } catch (e:Dynamic) { }
     ps.add(backdrop);
     ps.refresh();
-    var opts:Array<String> = [":sub-language=none", ":audio-language=English"];
+    var opts:Array<String> = [":no-audio", ":sub-language=none"];
     var started:Bool = false;
     try {
       if (needsLoad) {
@@ -3211,7 +3211,11 @@ BOXING_HUD_EXTRA_HS = r"""
       hudAlphaTween = null;
     }
     hudFadeInit = false;
-    if (ps != null) ps.camHUD.alpha = 1.0;
+    if (ps != null) {
+      try {
+        if (ps.camHUD != null) ps.camHUD.alpha = 1.0;
+      } catch (e:Dynamic) { }
+    }
   }
 
   function updateBoxingHud(step:Int):Void {
