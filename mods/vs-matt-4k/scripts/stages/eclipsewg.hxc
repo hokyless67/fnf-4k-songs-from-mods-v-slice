@@ -6,6 +6,7 @@ import flixel.tweens.FlxTween;
 import openfl.utils.Assets;
 import funkin.Paths;
 import funkin.Conductor;
+import funkin.modding.events.SongRetryEvent;
 import funkin.modding.events.SongTimeScriptEvent;
 import funkin.modding.events.UpdateScriptEvent;
 import funkin.play.PlayState;
@@ -33,13 +34,58 @@ class EclipseWgStage extends Stage
 
   override function buildStage():Void
   {
+    flying = true;
+    finalPhase = false;
+    iTime = 0.0;
+    sinVal = 0.0;
+    finalTime = 0.0;
+    finalObjs = [];
+    baseProps = [];
     super.buildStage();
+    var captureNames:Array<String> = ["spaceE", "space", "wiikz", "bluematt", "moon", "sunF", "earthF", "astF"];
+    for (d in finalData) captureNames.push(d[0]);
+    for (nm in captureNames)
+    {
+      var p = getNamedProp(nm);
+      if (p != null)
+      {
+        baseProps.push([p, p.alpha, p.x, p.y, p.visible, p.scrollFactor.x, p.scrollFactor.y, p.scale.x, p.scale.y]);
+      }
+    }
     // Collect the final-phase objects (they start at alpha 0.001 and are revealed at step 2816).
     for (d in finalData)
     {
       var p = getNamedProp(d[0]);
       if (p != null) finalObjs.push(p);
     }
+  }
+
+  function resetEclipseWgState():Void
+  {
+    flying = true;
+    finalPhase = false;
+    iTime = 0.0;
+    sinVal = 0.0;
+    finalTime = 0.0;
+    for (bp in baseProps)
+    {
+      var p:FlxSprite = cast(bp[0], FlxSprite);
+      if (p != null)
+      {
+        p.alpha = bp[1];
+        p.x = bp[2];
+        p.y = bp[3];
+        p.visible = bp[4];
+        p.scrollFactor.set(bp[5], bp[6]);
+        p.scale.set(bp[7], bp[8]);
+      }
+    }
+  }
+
+  override function onSongRetry(event:SongRetryEvent):Void
+  {
+    super.onSongRetry(event);
+    resetEclipseWgState();
   }
 
   override function onUpdate(event:UpdateScriptEvent):Void

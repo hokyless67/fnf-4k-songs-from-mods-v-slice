@@ -15,6 +15,7 @@ import openfl.utils.Assets;
 import funkin.Conductor;
 import funkin.Paths;
 import funkin.modding.events.ScriptEvent;
+import funkin.modding.events.SongRetryEvent;
 import funkin.modding.events.SongEventScriptEvent;
 import funkin.modding.events.SongTimeScriptEvent;
 import funkin.modding.events.UpdateScriptEvent;
@@ -38,6 +39,7 @@ class SplitExSong extends Song
   var camFocusDad:Bool = false;
   var flashSprite:FlxSprite;
   var flashTween:FlxTween;
+  var betterZoomTween:FlxTween;
   var extraSprite:FlxSprite;
   var csStarted:Bool = false;
   var csEnding:Bool = false;
@@ -198,14 +200,48 @@ class SplitExSong extends Song
     super("split-ex");
   }
 
+  function cleanupSongState():Void {
+    cleanupVideoAndCameraState();
+    var ps = PlayState.instance;
+    if (flashTween != null) { flashTween.cancel(); flashTween = null; }
+    if (flashSprite != null) { if (ps != null) { try { ps.remove(flashSprite); } catch (e:Dynamic) { } } try { flashSprite.destroy(); } catch (e:Dynamic) { } flashSprite = null; }
+    if (betterZoomTween != null) { betterZoomTween.cancel(); betterZoomTween = null; }
+    camMoveX = 0.0;
+    camMoveY = 0.0;
+    camFocusDad = false;
+    csStarted = false;
+    csEnding = false;
+    videoSprites = [];
+    videoIndex = 0;
+    noteColorTargets = [];
+    cleanupSplitEx();
+  }
+
+  function prepareSong():Void {
+    cleanupSongState();
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    curDefaultZoom = ps.stageZoom;
+    initSplitEx();
+  }
+
   override function onCreate(event:ScriptEvent):Void {
     super.onCreate(event);
     if (initialized) return;
     initialized = true;
-    var ps = PlayState.instance;
-    curDefaultZoom = ps.currentCameraZoom;
-    initSplitEx();
+    prepareSong();
+  }
 
+  override function onSongRetry(event:SongRetryEvent):Void {
+    super.onSongRetry(event);
+    prepareSong();
+    restoreInitialCharacters();
+  }
+
+  override function onDestroy(event:ScriptEvent):Void {
+    super.onDestroy(event);
+    cleanupSongState();
+    initialized = false;
   }
 
   override function onUpdate(event:UpdateScriptEvent):Void {
@@ -254,10 +290,14 @@ class SplitExSong extends Song
       var from:Float = curDefaultZoom;
       var to:Float = curDefaultZoom + delta;
       curDefaultZoom = to;
+      if (betterZoomTween != null) {
+        betterZoomTween.cancel();
+        betterZoomTween = null;
+      }
       if (dur <= 0.001) {
         ps.currentCameraZoom = to;
       } else {
-        FlxTween.num(from, to, dur, {ease: parseEaseName(easeName), onUpdate: function(t:FlxTween) {
+        betterZoomTween = FlxTween.num(from, to, dur, {ease: parseEaseName(easeName), onUpdate: function(t:FlxTween) {
           ps.currentCameraZoom = cast(t, flixel.tweens.NumTween).value;
         }});
       }
@@ -307,6 +347,32 @@ class SplitExSong extends Song
   function cleanupMidVideo():Void {
     if (!pendingVideoCleanup) return;
     stopActiveVideos();
+  }
+
+  function cleanupVideoAndCameraState():Void {
+    stopActiveVideos();
+    camSectionInited = false;
+    lastCamSection = -1;
+  }
+
+  function restoreInitialCharacters():Void {
+    var ps = PlayState.instance;
+    if (ps == null || ps.currentStage == null || ps.currentChart == null) return;
+    var chars = ps.currentChart.characters;
+    if (chars == null) return;
+    var stage = ps.currentStage;
+    if (chars.opponent != null && chars.opponent != "") {
+      var dad = stage.getDad();
+      if (dad == null || dad.characterId != chars.opponent) changeCharacter("dad", chars.opponent);
+    }
+    if (chars.player != null && chars.player != "") {
+      var bf = stage.getBoyfriend();
+      if (bf == null || bf.characterId != chars.player) changeCharacter("bf", chars.player);
+    }
+    if (chars.girlfriend != null && chars.girlfriend != "") {
+      var gf = stage.getGirlfriend();
+      if (gf == null || gf.characterId != chars.girlfriend) changeCharacter("gf", chars.girlfriend);
+    }
   }
 
   function playMidVideo(name:String, ?videoIdx:Int, ?placeOnHUD:Bool = false):Void {
@@ -536,13 +602,77 @@ class SplitExSong extends Song
   }
 
 
+  function cleanupSplitEx():Void {
+    var ps = PlayState.instance;
+    tintSplitStage(1.0);
+    for (spr in splitAre) {
+      if (spr != null) {
+        FlxTween.cancelTweensOf(spr);
+        if (ps != null) { try { ps.remove(spr); } catch (e:Dynamic) { } }
+        try { spr.destroy(); } catch (e:Dynamic) { }
+      }
+    }
+    for (spr in splitLights) {
+      if (spr != null) {
+        FlxTween.cancelTweensOf(spr);
+        if (ps != null) { try { ps.remove(spr); } catch (e:Dynamic) { } }
+        try { spr.destroy(); } catch (e:Dynamic) { }
+      }
+    }
+    for (spr in splitGlows) {
+      if (spr != null) {
+        FlxTween.cancelTweensOf(spr);
+        if (ps != null) { try { ps.remove(spr); } catch (e:Dynamic) { } }
+        try { spr.destroy(); } catch (e:Dynamic) { }
+      }
+    }
+    for (spr in splitGlowsMirror) {
+      if (spr != null) {
+        FlxTween.cancelTweensOf(spr);
+        if (ps != null) { try { ps.remove(spr); } catch (e:Dynamic) { } }
+        try { spr.destroy(); } catch (e:Dynamic) { }
+      }
+    }
+    splitAre = [];
+    splitLights = [];
+    splitGlows = [];
+    splitGlowsMirror = [];
+    splitStageSprites = [];
+    splitMode = false;
+    splitSoftMode = false;
+    splitCamMode = false;
+    splitExtraZoom = false;
+    splitCurLight = 0;
+    splitStageLightness = 1.0;
+    splitDefaultZoom = 0.75;
+    splitFollowX = 0.0;
+    splitFollowY = 0.0;
+    splitFxIndex = 0;
+    coolerText = false;
+    coolerHue = 0.0;
+    if (ps != null) {
+      try { ps.camHUD.stopFlash(); } catch (e:Dynamic) { }
+      try { ps.cameraFollowPoint.setPosition(0.0, 0.0); } catch (e:Dynamic) { }
+    }
+  }
+
   function initSplitEx():Void {
     var ps = PlayState.instance;
     if (ps == null) return;
     ps.cameraZoomRate = 0;
+    splitMode = false;
+    splitSoftMode = false;
+    splitCamMode = false;
+    splitExtraZoom = false;
+    splitCurLight = 0;
+    splitStageLightness = 1.0;
     splitDefaultZoom = 0.75;
-    splitFollowX = ps.cameraFollowPoint.x;
-    splitFollowY = ps.cameraFollowPoint.y;
+    splitFxIndex = 0;
+    coolerText = false;
+    coolerHue = 0.0;
+    splitFollowX = 0.0;
+    splitFollowY = 0.0;
+    try { ps.cameraFollowPoint.setPosition(0.0, 0.0); } catch (e:Dynamic) { }
     splitLights = [];
     for (i in 0...4) {
       var light = new FlxSprite(0, 0);
@@ -589,6 +719,7 @@ class SplitExSong extends Song
         if (prop != null) splitStageSprites.push(prop);
       }
     }
+    tintSplitStage(1.0);
     splitAre = [];
     var names:Array<String> = ["ARE", "YOU", "READY"];
     for (i in 0...3) {

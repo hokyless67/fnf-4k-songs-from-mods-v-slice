@@ -15,6 +15,7 @@ import openfl.utils.Assets;
 import funkin.Conductor;
 import funkin.Paths;
 import funkin.modding.events.ScriptEvent;
+import funkin.modding.events.SongRetryEvent;
 import funkin.modding.events.SongEventScriptEvent;
 import funkin.modding.events.SongTimeScriptEvent;
 import funkin.modding.events.UpdateScriptEvent;
@@ -46,6 +47,7 @@ class RuckusSong extends Song
   var camFocusDad:Bool = false;
   var flashSprite:FlxSprite;
   var flashTween:FlxTween;
+  var betterZoomTween:FlxTween;
   var extraSprite:FlxSprite;
   var csStarted:Bool = false;
   var csEnding:Bool = false;
@@ -57,7 +59,8 @@ class RuckusSong extends Song
 
   var shaders:Map<String, FlxRuntimeShader> = ["__none__" => null];
   var activeTweens:Map<String, FlxTween> = ["__none__" => null];
-  var timeShaders:Array<String> = ["mirror", "mirrorHud", "mirrorOther"];
+  var activeTweenList:Array<FlxTween> = [];
+  var timeShaders:Array<String> = [];
   var gameFilters:Array<ShaderFilter> = [];
   var hudFilters:Array<ShaderFilter> = [];
   var otherFilters:Array<ShaderFilter> = [];
@@ -122,7 +125,6 @@ class RuckusSong extends Song
       var sh = shaders.get(a[1]);
       if (sh != null) list.push(new ShaderFilter(sh));
     }
-    gameFilters = gameFilters;
     applyAllFilters();
     pendingAttach = [];
   }
@@ -132,9 +134,31 @@ class RuckusSong extends Song
     if (ps == null) return;
     ps.camGame.filters = gameFilters.length > 0 ? gameFilters : null;
     ps.camHUD.filters = hudFilters.length > 0 ? hudFilters : null;
-    if (otherFilters.length > 0) ps.camCutouts.filters = otherFilters;
+    ps.camCutouts.filters = otherFilters.length > 0 ? otherFilters : null;
     if (gameFilters.length > 0) ps.camGame.filtersEnabled = true;
     if (hudFilters.length > 0) ps.camHUD.filtersEnabled = true;
+  }
+
+  function cleanupShaderRuntime():Void {
+    var ps = PlayState.instance;
+    if (ps != null) {
+      try { ps.camGame.filters = null; } catch (e:Dynamic) { }
+      try { ps.camHUD.filters = null; } catch (e:Dynamic) { }
+      try { ps.camCutouts.filters = null; } catch (e:Dynamic) { }
+    }
+    for (tw in activeTweenList) {
+      if (tw != null) tw.cancel();
+    }
+    activeTweenList = [];
+    activeTweens = ["__none__" => null];
+    gameFilters = [];
+    hudFilters = [];
+    otherFilters = [];
+    pendingAttach = [];
+    filtersReady = false;
+    shaders = ["__none__" => null];
+    timeShaders = [];
+    mcIdx = 0;
   }
 
   function getEase(i:Int):Float->Float {
@@ -196,6 +220,7 @@ class RuckusSong extends Song
       sh.setFloat(prop, cast(t, flixel.tweens.NumTween).value);
     }});
     activeTweens.set(key, tw);
+    activeTweenList.push(tw);
   }
 
   var mcIdx:Int = 0;
@@ -1032,12 +1057,29 @@ class RuckusSong extends Song
     super("ruckus");
   }
 
-  override function onCreate(event:ScriptEvent):Void {
-    super.onCreate(event);
-    if (initialized) return;
-    initialized = true;
+  function cleanupSongState():Void {
+    cleanupVideoAndCameraState();
+    cleanupTitleState();
     var ps = PlayState.instance;
-    curDefaultZoom = ps.currentCameraZoom;
+    if (flashTween != null) { flashTween.cancel(); flashTween = null; }
+    if (flashSprite != null) { if (ps != null) { try { ps.remove(flashSprite); } catch (e:Dynamic) { } } try { flashSprite.destroy(); } catch (e:Dynamic) { } flashSprite = null; }
+    if (betterZoomTween != null) { betterZoomTween.cancel(); betterZoomTween = null; }
+    camMoveX = 0.0;
+    camMoveY = 0.0;
+    camFocusDad = false;
+    csStarted = false;
+    csEnding = false;
+    videoSprites = [];
+    videoIndex = 0;
+    noteColorTargets = [];
+    cleanupShaderRuntime();
+  }
+
+  function prepareSong():Void {
+    cleanupSongState();
+    var ps = PlayState.instance;
+    if (ps == null) return;
+    curDefaultZoom = ps.stageZoom;
     addShader("greyscale", "vs-matt/GreyscaleEffect", "", [["strength", 0.0]]);
     addShader("blur", "vs-matt/BlurEffect", "", [["strength", 0.0]]);
     addShader("bloom", "vs-matt/BloomEffect", "", [["contrast", 1.0], ["brightness", 0.0], ["effect", 0.0], ["strength", 0.0]]);
@@ -1060,7 +1102,25 @@ class RuckusSong extends Song
     attachCamera("hud", "ColorFill");
     finishShaderSetup();
     setupTitle();
+  }
 
+  override function onCreate(event:ScriptEvent):Void {
+    super.onCreate(event);
+    if (initialized) return;
+    initialized = true;
+    prepareSong();
+  }
+
+  override function onSongRetry(event:SongRetryEvent):Void {
+    super.onSongRetry(event);
+    prepareSong();
+    restoreInitialCharacters();
+  }
+
+  override function onDestroy(event:ScriptEvent):Void {
+    super.onDestroy(event);
+    cleanupSongState();
+    initialized = false;
   }
 
   override function onUpdate(event:UpdateScriptEvent):Void {
@@ -1107,10 +1167,14 @@ class RuckusSong extends Song
       var from:Float = curDefaultZoom;
       var to:Float = curDefaultZoom + delta;
       curDefaultZoom = to;
+      if (betterZoomTween != null) {
+        betterZoomTween.cancel();
+        betterZoomTween = null;
+      }
       if (dur <= 0.001) {
         ps.currentCameraZoom = to;
       } else {
-        FlxTween.num(from, to, dur, {ease: parseEaseName(easeName), onUpdate: function(t:FlxTween) {
+        betterZoomTween = FlxTween.num(from, to, dur, {ease: parseEaseName(easeName), onUpdate: function(t:FlxTween) {
           ps.currentCameraZoom = cast(t, flixel.tweens.NumTween).value;
         }});
       }
@@ -1162,6 +1226,32 @@ class RuckusSong extends Song
   function cleanupMidVideo():Void {
     if (!pendingVideoCleanup) return;
     stopActiveVideos();
+  }
+
+  function cleanupVideoAndCameraState():Void {
+    stopActiveVideos();
+    camSectionInited = false;
+    lastCamSection = -1;
+  }
+
+  function restoreInitialCharacters():Void {
+    var ps = PlayState.instance;
+    if (ps == null || ps.currentStage == null || ps.currentChart == null) return;
+    var chars = ps.currentChart.characters;
+    if (chars == null) return;
+    var stage = ps.currentStage;
+    if (chars.opponent != null && chars.opponent != "") {
+      var dad = stage.getDad();
+      if (dad == null || dad.characterId != chars.opponent) changeCharacter("dad", chars.opponent);
+    }
+    if (chars.player != null && chars.player != "") {
+      var bf = stage.getBoyfriend();
+      if (bf == null || bf.characterId != chars.player) changeCharacter("bf", chars.player);
+    }
+    if (chars.girlfriend != null && chars.girlfriend != "") {
+      var gf = stage.getGirlfriend();
+      if (gf == null || gf.characterId != chars.girlfriend) changeCharacter("gf", chars.girlfriend);
+    }
   }
 
   function playMidVideo(name:String, ?videoIdx:Int, ?placeOnHUD:Bool = false):Void {
@@ -1333,6 +1423,36 @@ class RuckusSong extends Song
         subSeparated.push(v2.substr(i, 1));
       }
     }
+  }
+
+  function cleanupTitleState():Void {
+    var ps = PlayState.instance;
+    if (titleText != null) {
+      FlxTween.cancelTweensOf(titleText);
+      if (ps != null) { try { ps.remove(titleText); } catch (e:Dynamic) { } }
+      try { titleText.destroy(); } catch (e:Dynamic) { }
+      titleText = null;
+    }
+    for (bar in titleBars) {
+      if (bar != null) {
+        FlxTween.cancelTweensOf(bar);
+        if (ps != null) { try { ps.remove(bar); } catch (e:Dynamic) { } }
+        try { bar.destroy(); } catch (e:Dynamic) { }
+      }
+    }
+    titleBars = [];
+    titleBarW = 0.0;
+    titleTweened = false;
+    titleTimer = -1.0;
+    if (subtitleText != null) {
+      if (ps != null) { try { ps.remove(subtitleText); } catch (e:Dynamic) { } }
+      try { subtitleText.destroy(); } catch (e:Dynamic) { }
+      subtitleText = null;
+    }
+    subDisplay = "";
+    subSeparated = [];
+    subInterval = 0.1;
+    subWaited = 0.0;
   }
 
   function doCameraFlash(duration:Float):Void {

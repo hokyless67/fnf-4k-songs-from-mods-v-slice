@@ -3,6 +3,7 @@ import flixel.FlxSprite;
 import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import funkin.Paths;
+import funkin.modding.events.SongRetryEvent;
 import funkin.modding.events.SongTimeScriptEvent;
 import funkin.modding.events.UpdateScriptEvent;
 import funkin.play.PlayState;
@@ -27,6 +28,13 @@ class ArenaWgStage extends Stage
 
   override function buildStage():Void
   {
+    particles = [];
+    counter = 300;
+    lifetime = 3.0;
+    updateTime = 0.01;
+    time = 0.0;
+    currentParticle = 0;
+    rng = null;
     super.buildStage();
     var ps = PlayState.instance;
     // center moon horizontally (source: screenCenter('moon', 'x'))
@@ -49,6 +57,27 @@ class ArenaWgStage extends Stage
         particles.push(s);
       }
       refresh();
+    }
+  }
+
+  override function onSongRetry(event:SongRetryEvent):Void
+  {
+    super.onSongRetry(event);
+    time = 0.0;
+    currentParticle = 0;
+    for (s in particles)
+    {
+      if (s != null)
+      {
+        FlxTween.cancelTweensOf(s.scale);
+        s.visible = false;
+        s.x = -3000;
+        s.y = -3000;
+        s.scale.set(1.0, 1.0);
+        s.updateHitbox();
+        s.velocity.set(0, 0);
+        s.acceleration.set(0, 0);
+      }
     }
   }
 

@@ -1280,6 +1280,7 @@ import openfl.utils.Assets;
 import funkin.Conductor;
 import funkin.Paths;
 import funkin.modding.events.ScriptEvent;
+import funkin.modding.events.SongRetryEvent;
 import funkin.modding.events.SongEventScriptEvent;
 import funkin.modding.events.SongTimeScriptEvent;
 import funkin.modding.events.UpdateScriptEvent;
@@ -1300,7 +1301,8 @@ import funkin.data.character.CharacterDataParser;
 SHADER_RUNTIME = r"""
   var shaders:Map<String, FlxRuntimeShader> = ["__none__" => null];
   var activeTweens:Map<String, FlxTween> = ["__none__" => null];
-  var timeShaders:Array<String> = TIME_SHADERS;
+  var activeTweenList:Array<FlxTween> = [];
+  var timeShaders:Array<String> = [];
   var gameFilters:Array<ShaderFilter> = [];
   var hudFilters:Array<ShaderFilter> = [];
   var otherFilters:Array<ShaderFilter> = [];
@@ -1365,7 +1367,6 @@ SHADER_RUNTIME = r"""
       var sh = shaders.get(a[1]);
       if (sh != null) list.push(new ShaderFilter(sh));
     }
-    gameFilters = gameFilters;
     applyAllFilters();
     pendingAttach = [];
   }
@@ -1375,9 +1376,31 @@ SHADER_RUNTIME = r"""
     if (ps == null) return;
     ps.camGame.filters = gameFilters.length > 0 ? gameFilters : null;
     ps.camHUD.filters = hudFilters.length > 0 ? hudFilters : null;
-    if (otherFilters.length > 0) ps.camCutouts.filters = otherFilters;
+    ps.camCutouts.filters = otherFilters.length > 0 ? otherFilters : null;
     if (gameFilters.length > 0) ps.camGame.filtersEnabled = true;
     if (hudFilters.length > 0) ps.camHUD.filtersEnabled = true;
+  }
+
+  function cleanupShaderRuntime():Void {
+    var ps = PlayState.instance;
+    if (ps != null) {
+      try { ps.camGame.filters = null; } catch (e:Dynamic) { }
+      try { ps.camHUD.filters = null; } catch (e:Dynamic) { }
+      try { ps.camCutouts.filters = null; } catch (e:Dynamic) { }
+    }
+    for (tw in activeTweenList) {
+      if (tw != null) tw.cancel();
+    }
+    activeTweenList = [];
+    activeTweens = ["__none__" => null];
+    gameFilters = [];
+    hudFilters = [];
+    otherFilters = [];
+    pendingAttach = [];
+    filtersReady = false;
+    shaders = ["__none__" => null];
+    timeShaders = [];
+    mcIdx = 0;
   }
 
   function getEase(i:Int):Float->Float {
@@ -1439,6 +1462,7 @@ SHADER_RUNTIME = r"""
       sh.setFloat(prop, cast(t, flixel.tweens.NumTween).value);
     }});
     activeTweens.set(key, tw);
+    activeTweenList.push(tw);
   }
 
   var mcIdx:Int = 0;
@@ -1599,13 +1623,77 @@ def build_split_ex_overlay_code():
     beat = ["    updateSplitModes(event.beat);"]
 
     helpers = r"""
+  function cleanupSplitEx():Void {
+    var ps = PlayState.instance;
+    tintSplitStage(1.0);
+    for (spr in splitAre) {
+      if (spr != null) {
+        FlxTween.cancelTweensOf(spr);
+        if (ps != null) { try { ps.remove(spr); } catch (e:Dynamic) { } }
+        try { spr.destroy(); } catch (e:Dynamic) { }
+      }
+    }
+    for (spr in splitLights) {
+      if (spr != null) {
+        FlxTween.cancelTweensOf(spr);
+        if (ps != null) { try { ps.remove(spr); } catch (e:Dynamic) { } }
+        try { spr.destroy(); } catch (e:Dynamic) { }
+      }
+    }
+    for (spr in splitGlows) {
+      if (spr != null) {
+        FlxTween.cancelTweensOf(spr);
+        if (ps != null) { try { ps.remove(spr); } catch (e:Dynamic) { } }
+        try { spr.destroy(); } catch (e:Dynamic) { }
+      }
+    }
+    for (spr in splitGlowsMirror) {
+      if (spr != null) {
+        FlxTween.cancelTweensOf(spr);
+        if (ps != null) { try { ps.remove(spr); } catch (e:Dynamic) { } }
+        try { spr.destroy(); } catch (e:Dynamic) { }
+      }
+    }
+    splitAre = [];
+    splitLights = [];
+    splitGlows = [];
+    splitGlowsMirror = [];
+    splitStageSprites = [];
+    splitMode = false;
+    splitSoftMode = false;
+    splitCamMode = false;
+    splitExtraZoom = false;
+    splitCurLight = 0;
+    splitStageLightness = 1.0;
+    splitDefaultZoom = 0.75;
+    splitFollowX = 0.0;
+    splitFollowY = 0.0;
+    splitFxIndex = 0;
+    coolerText = false;
+    coolerHue = 0.0;
+    if (ps != null) {
+      try { ps.camHUD.stopFlash(); } catch (e:Dynamic) { }
+      try { ps.cameraFollowPoint.setPosition(0.0, 0.0); } catch (e:Dynamic) { }
+    }
+  }
+
   function initSplitEx():Void {
     var ps = PlayState.instance;
     if (ps == null) return;
     ps.cameraZoomRate = 0;
+    splitMode = false;
+    splitSoftMode = false;
+    splitCamMode = false;
+    splitExtraZoom = false;
+    splitCurLight = 0;
+    splitStageLightness = 1.0;
     splitDefaultZoom = 0.75;
-    splitFollowX = ps.cameraFollowPoint.x;
-    splitFollowY = ps.cameraFollowPoint.y;
+    splitFxIndex = 0;
+    coolerText = false;
+    coolerHue = 0.0;
+    splitFollowX = 0.0;
+    splitFollowY = 0.0;
+    try { ps.cameraFollowPoint.setPosition(0.0, 0.0); } catch (e:Dynamic) { }
     splitLights = [];
     for (i in 0...4) {
       var light = new FlxSprite(0, 0);
@@ -1652,6 +1740,7 @@ def build_split_ex_overlay_code():
         if (prop != null) splitStageSprites.push(prop);
       }
     }
+    tintSplitStage(1.0);
     splitAre = [];
     var names:Array<String> = ["ARE", "YOU", "READY"];
     for (i in 0...3) {
@@ -1917,6 +2006,7 @@ def generate_song_scripts(shader_meta):
         body.append("  var camFocusDad:Bool = false;")
         body.append("  var flashSprite:FlxSprite;")
         body.append("  var flashTween:FlxTween;")
+        body.append("  var betterZoomTween:FlxTween;")
         body.append("  var extraSprite:FlxSprite;")
         body.append(cutscene_init)
         body.append("  var curDefaultZoom:Float = 1.0;")
@@ -1940,20 +2030,70 @@ def generate_song_scripts(shader_meta):
         body.append(f'    super("{sid}");')
         body.append("  }")
         body.append("")
-        # onCreate
-        body.append("  override function onCreate(event:ScriptEvent):Void {")
-        body.append("    super.onCreate(event);")
-        body.append("    if (initialized) return;")
-        body.append("    initialized = true;")
+        # lifecycle helpers
+        body.append("  function cleanupSongState():Void {")
+        body.append("    cleanupVideoAndCameraState();")
+        if has_title:
+            body.append("    cleanupTitleState();")
         body.append("    var ps = PlayState.instance;")
-        body.append("    curDefaultZoom = ps.currentCameraZoom;")
+        body.append("    if (flashTween != null) { flashTween.cancel(); flashTween = null; }")
+        body.append("    if (flashSprite != null) { if (ps != null) { try { ps.remove(flashSprite); } catch (e:Dynamic) { } } try { flashSprite.destroy(); } catch (e:Dynamic) { } flashSprite = null; }")
+        body.append("    if (betterZoomTween != null) { betterZoomTween.cancel(); betterZoomTween = null; }")
+        body.append("    camMoveX = 0.0;")
+        body.append("    camMoveY = 0.0;")
+        body.append("    camFocusDad = false;")
+        body.append("    csStarted = false;")
+        body.append("    csEnding = false;")
+        body.append("    videoSprites = [];")
+        body.append("    videoIndex = 0;")
+        body.append("    noteColorTargets = [];")
+        if has_modchart:
+            body.append("    cleanupShaderRuntime();")
+        if sid == "split-ex":
+            body.append("    cleanupSplitEx();")
+        if sid == "boxing-match-wg":
+            body.append("    cleanupBoxingWg();")
+        if sid == "boxing-match":
+            body.append("    cleanupBoxingHud();")
+        body.append("  }")
+        body.append("")
+        body.append("  function prepareSong():Void {")
+        body.append("    cleanupSongState();")
+        body.append("    var ps = PlayState.instance;")
+        body.append("    if (ps == null) return;")
+        body.append("    curDefaultZoom = ps.stageZoom;")
         if has_modchart:
             body.extend(setup_lines)
         if has_title:
             body.append("    setupTitle();")
         if split_init:
             body.extend(split_init)
-        body.append(cutscene_init_oncreate := generate_cutscene_oncreate(sid))
+        cutscene_init_oncreate = generate_cutscene_oncreate(sid)
+        for line in cutscene_init_oncreate.splitlines():
+            if line.strip():
+                body.append(line)
+        body.append("  }")
+        body.append("")
+        # onCreate
+        body.append("  override function onCreate(event:ScriptEvent):Void {")
+        body.append("    super.onCreate(event);")
+        body.append("    if (initialized) return;")
+        body.append("    initialized = true;")
+        body.append("    prepareSong();")
+        body.append("  }")
+        body.append("")
+        # onSongRetry
+        body.append("  override function onSongRetry(event:SongRetryEvent):Void {")
+        body.append("    super.onSongRetry(event);")
+        body.append("    prepareSong();")
+        body.append("    restoreInitialCharacters();")
+        body.append("  }")
+        body.append("")
+        # onDestroy
+        body.append("  override function onDestroy(event:ScriptEvent):Void {")
+        body.append("    super.onDestroy(event);")
+        body.append("    cleanupSongState();")
+        body.append("    initialized = false;")
         body.append("  }")
         body.append("")
         # onUpdate
@@ -2039,15 +2179,38 @@ def generate_song_scripts(shader_meta):
             vb.append("  var titleText:FlxText;")
             vb.append("  var titleBars:Array<FlxSprite> = [];")
             vb.append("  var titleBarW:Float = 0.0;")
+            vb.append("  var subtitleText:FlxText;")
+            vb.append("  var subDisplay:String = \"\";")
+            vb.append("  var subSeparated:Array<String> = [];")
+            vb.append("  var subInterval:Float = 0.1;")
+            vb.append("  var subWaited:Float = 0.0;")
             vb.append("  var initialized:Bool = false;")
             vb.append("  public function new() {")
             vb.append(f'    super("{sid}", {{variation: "{var_id}"}});')
+            vb.append("  }")
+            vb.append("  function cleanupVariationSongState():Void {")
+            vb.append("    cleanupVideoAndCameraState();")
+            vb.append("    cleanupTitleState();")
+            vb.append("  }")
+            vb.append("  function prepareSong():Void {")
+            vb.append("    cleanupVariationSongState();")
+            vb.append("    setupTitle();")
             vb.append("  }")
             vb.append("  override function onCreate(event:ScriptEvent):Void {")
             vb.append("    super.onCreate(event);")
             vb.append("    if (initialized) return;")
             vb.append("    initialized = true;")
-            vb.append("    setupTitle();")
+            vb.append("    prepareSong();")
+            vb.append("  }")
+            vb.append("  override function onSongRetry(event:SongRetryEvent):Void {")
+            vb.append("    super.onSongRetry(event);")
+            vb.append("    prepareSong();")
+            vb.append("    restoreInitialCharacters();")
+            vb.append("  }")
+            vb.append("  override function onDestroy(event:ScriptEvent):Void {")
+            vb.append("    super.onDestroy(event);")
+            vb.append("    cleanupVariationSongState();")
+            vb.append("    initialized = false;")
             vb.append("  }")
             vb.append("  override function onUpdate(event:UpdateScriptEvent):Void {")
             vb.append("    super.onUpdate(event);")
@@ -2078,10 +2241,14 @@ def generate_song_event_code(sid, ev_names):
       var from:Float = curDefaultZoom;
       var to:Float = curDefaultZoom + delta;
       curDefaultZoom = to;
+      if (betterZoomTween != null) {
+        betterZoomTween.cancel();
+        betterZoomTween = null;
+      }
       if (dur <= 0.001) {
         ps.currentCameraZoom = to;
       } else {
-        FlxTween.num(from, to, dur, {ease: parseEaseName(easeName), onUpdate: function(t:FlxTween) {
+        betterZoomTween = FlxTween.num(from, to, dur, {ease: parseEaseName(easeName), onUpdate: function(t:FlxTween) {
           ps.currentCameraZoom = cast(t, flixel.tweens.NumTween).value;
         }});
       }
@@ -2200,6 +2367,32 @@ HELPERS_HS = r"""
   function cleanupMidVideo():Void {
     if (!pendingVideoCleanup) return;
     stopActiveVideos();
+  }
+
+  function cleanupVideoAndCameraState():Void {
+    stopActiveVideos();
+    camSectionInited = false;
+    lastCamSection = -1;
+  }
+
+  function restoreInitialCharacters():Void {
+    var ps = PlayState.instance;
+    if (ps == null || ps.currentStage == null || ps.currentChart == null) return;
+    var chars = ps.currentChart.characters;
+    if (chars == null) return;
+    var stage = ps.currentStage;
+    if (chars.opponent != null && chars.opponent != "") {
+      var dad = stage.getDad();
+      if (dad == null || dad.characterId != chars.opponent) changeCharacter("dad", chars.opponent);
+    }
+    if (chars.player != null && chars.player != "") {
+      var bf = stage.getBoyfriend();
+      if (bf == null || bf.characterId != chars.player) changeCharacter("bf", chars.player);
+    }
+    if (chars.girlfriend != null && chars.girlfriend != "") {
+      var gf = stage.getGirlfriend();
+      if (gf == null || gf.characterId != chars.girlfriend) changeCharacter("gf", chars.girlfriend);
+    }
   }
 
   function playMidVideo(name:String, ?videoIdx:Int, ?placeOnHUD:Bool = false):Void {
@@ -2371,6 +2564,36 @@ HELPERS_HS = r"""
         subSeparated.push(v2.substr(i, 1));
       }
     }
+  }
+
+  function cleanupTitleState():Void {
+    var ps = PlayState.instance;
+    if (titleText != null) {
+      FlxTween.cancelTweensOf(titleText);
+      if (ps != null) { try { ps.remove(titleText); } catch (e:Dynamic) { } }
+      try { titleText.destroy(); } catch (e:Dynamic) { }
+      titleText = null;
+    }
+    for (bar in titleBars) {
+      if (bar != null) {
+        FlxTween.cancelTweensOf(bar);
+        if (ps != null) { try { ps.remove(bar); } catch (e:Dynamic) { } }
+        try { bar.destroy(); } catch (e:Dynamic) { }
+      }
+    }
+    titleBars = [];
+    titleBarW = 0.0;
+    titleTweened = false;
+    titleTimer = -1.0;
+    if (subtitleText != null) {
+      if (ps != null) { try { ps.remove(subtitleText); } catch (e:Dynamic) { } }
+      try { subtitleText.destroy(); } catch (e:Dynamic) { }
+      subtitleText = null;
+    }
+    subDisplay = "";
+    subSeparated = [];
+    subInterval = 0.1;
+    subWaited = 0.0;
   }
 
   function doCameraFlash(duration:Float):Void {
@@ -2607,6 +2830,46 @@ BOXING_WG_EXTRA_HS = r"""
     } catch (e:Dynamic) { }
   }
 
+  function cleanupBoxingWg():Void {
+    var ps = PlayState.instance;
+    if (whiteBg != null) {
+      FlxTween.cancelTweensOf(whiteBg);
+      if (ps != null) { try { ps.remove(whiteBg); } catch (e:Dynamic) { } }
+      try { whiteBg.destroy(); } catch (e:Dynamic) { }
+      whiteBg = null;
+    }
+    if (missNameTxt != null) {
+      FlxTween.cancelTweensOf(missNameTxt);
+      if (ps != null) { try { ps.remove(missNameTxt); } catch (e:Dynamic) { } }
+      try { missNameTxt.destroy(); } catch (e:Dynamic) { }
+      missNameTxt = null;
+    }
+    if (missTxt != null) {
+      FlxTween.cancelTweensOf(missTxt);
+      if (ps != null) { try { ps.remove(missTxt); } catch (e:Dynamic) { } }
+      try { missTxt.destroy(); } catch (e:Dynamic) { }
+      missTxt = null;
+    }
+    if (splashMatt != null) {
+      if (ps != null) { try { ps.remove(splashMatt); } catch (e:Dynamic) { } }
+      try { splashMatt.destroy(); } catch (e:Dynamic) { }
+      splashMatt = null;
+    }
+    if (splashBf != null) {
+      if (ps != null) { try { ps.remove(splashBf); } catch (e:Dynamic) { } }
+      try { splashBf.destroy(); } catch (e:Dynamic) { }
+      splashBf = null;
+    }
+    wgMissCount = 0;
+    wgInitialized = false;
+    if (ps != null) {
+      if (ps.healthBar != null) ps.healthBar.visible = true;
+      if (ps.scoreText != null) ps.scoreText.visible = true;
+      if (ps.iconP1 != null) ps.iconP1.visible = true;
+      if (ps.iconP2 != null) ps.iconP2.visible = true;
+    }
+  }
+
   function beginFinalPhaseStage():Void {
     var ps = PlayState.instance;
     if (ps == null || ps.currentStage == null) return;
@@ -2752,6 +3015,18 @@ BOXING_WG_EXTRA_HS = r"""
 
 BOXING_HUD_EXTRA_HS = r"""
   var hudFadeInit:Bool = false;
+  var hudAlphaTween:FlxTween;
+
+  function cleanupBoxingHud():Void {
+    var ps = PlayState.instance;
+    if (hudAlphaTween != null) {
+      hudAlphaTween.cancel();
+      hudAlphaTween = null;
+    }
+    hudFadeInit = false;
+    if (ps != null) ps.camHUD.alpha = 1.0;
+  }
+
   function updateBoxingHud(step:Int):Void {
     var ps = PlayState.instance;
     if (ps == null) return;
@@ -2763,7 +3038,8 @@ BOXING_HUD_EXTRA_HS = r"""
     if (beat == 385) {
       ps.camHUD.alpha = 0;
     } else if (beat == 450) {
-      FlxTween.num(0, 1, 1.0, {ease: FlxEase.quadOut}, function(v:Float) { ps.camHUD.alpha = v; });
+      if (hudAlphaTween != null) hudAlphaTween.cancel();
+      hudAlphaTween = FlxTween.num(0, 1, 1.0, {ease: FlxEase.quadOut}, function(v:Float) { ps.camHUD.alpha = v; });
     }
   }
 """
@@ -2893,6 +3169,7 @@ import flixel.FlxSprite;
 import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import funkin.Paths;
+import funkin.modding.events.SongRetryEvent;
 import funkin.modding.events.SongTimeScriptEvent;
 import funkin.modding.events.UpdateScriptEvent;
 import funkin.play.PlayState;
@@ -2917,6 +3194,13 @@ class ArenaWgStage extends Stage
 
   override function buildStage():Void
   {
+    particles = [];
+    counter = 300;
+    lifetime = 3.0;
+    updateTime = 0.01;
+    time = 0.0;
+    currentParticle = 0;
+    rng = null;
     super.buildStage();
     var ps = PlayState.instance;
     // center moon horizontally (source: screenCenter('moon', 'x'))
@@ -2939,6 +3223,27 @@ class ArenaWgStage extends Stage
         particles.push(s);
       }
       refresh();
+    }
+  }
+
+  override function onSongRetry(event:SongRetryEvent):Void
+  {
+    super.onSongRetry(event);
+    time = 0.0;
+    currentParticle = 0;
+    for (s in particles)
+    {
+      if (s != null)
+      {
+        FlxTween.cancelTweensOf(s.scale);
+        s.visible = false;
+        s.x = -3000;
+        s.y = -3000;
+        s.scale.set(1.0, 1.0);
+        s.updateHitbox();
+        s.velocity.set(0, 0);
+        s.acceleration.set(0, 0);
+      }
     }
   }
 
@@ -2979,6 +3284,7 @@ import flixel.tweens.FlxTween;
 import openfl.utils.Assets;
 import funkin.Paths;
 import funkin.Conductor;
+import funkin.modding.events.SongRetryEvent;
 import funkin.modding.events.SongTimeScriptEvent;
 import funkin.modding.events.UpdateScriptEvent;
 import funkin.play.PlayState;
@@ -3006,13 +3312,58 @@ class EclipseWgStage extends Stage
 
   override function buildStage():Void
   {
+    flying = true;
+    finalPhase = false;
+    iTime = 0.0;
+    sinVal = 0.0;
+    finalTime = 0.0;
+    finalObjs = [];
+    baseProps = [];
     super.buildStage();
+    var captureNames:Array<String> = ["spaceE", "space", "wiikz", "bluematt", "moon", "sunF", "earthF", "astF"];
+    for (d in finalData) captureNames.push(d[0]);
+    for (nm in captureNames)
+    {
+      var p = getNamedProp(nm);
+      if (p != null)
+      {
+        baseProps.push([p, p.alpha, p.x, p.y, p.visible, p.scrollFactor.x, p.scrollFactor.y, p.scale.x, p.scale.y]);
+      }
+    }
     // Collect the final-phase objects (they start at alpha 0.001 and are revealed at step 2816).
     for (d in finalData)
     {
       var p = getNamedProp(d[0]);
       if (p != null) finalObjs.push(p);
     }
+  }
+
+  function resetEclipseWgState():Void
+  {
+    flying = true;
+    finalPhase = false;
+    iTime = 0.0;
+    sinVal = 0.0;
+    finalTime = 0.0;
+    for (bp in baseProps)
+    {
+      var p:FlxSprite = cast(bp[0], FlxSprite);
+      if (p != null)
+      {
+        p.alpha = bp[1];
+        p.x = bp[2];
+        p.y = bp[3];
+        p.visible = bp[4];
+        p.scrollFactor.set(bp[5], bp[6]);
+        p.scale.set(bp[7], bp[8]);
+      }
+    }
+  }
+
+  override function onSongRetry(event:SongRetryEvent):Void
+  {
+    super.onSongRetry(event);
+    resetEclipseWgState();
   }
 
   override function onUpdate(event:UpdateScriptEvent):Void
