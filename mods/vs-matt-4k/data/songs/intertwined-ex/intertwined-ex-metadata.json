@@ -1,0 +1,43 @@
+{
+  "version": "2.2.4",
+  "songName": "Intertwined EX",
+  "artist": "Unknown",
+  "charter": "Unknown",
+  "offsets": {},
+  "playData": {
+    "difficulties": [
+      "hard"
+    ],
+    "characters": {
+      "player": "bf-ex-new",
+      "girlfriend": "gf-ex",
+      "opponent": "ash-ex",
+      "altInstrumentals": [],
+      "opponentVocals": [],
+      "playerVocals": []
+    },
+    "stage": "ITB-Glitch",
+    "noteStyle": "intertwined-ex",
+    "ratings": {
+      "hard": 9
+    },
+    "album": null,
+    "previewStart": 0,
+    "previewEnd": 0.2
+  },
+  "generatedBy": "VS Matt 4K v-slice port",
+  "timeFormat": "ms",
+  "timeChanges": [
+    {
+      "t": 0,
+      "b": 0,
+      "bpm": 120.001,
+      "bt": [
+        4,
+        4,
+        4,
+        4
+      ]
+    }
+  ]
+}

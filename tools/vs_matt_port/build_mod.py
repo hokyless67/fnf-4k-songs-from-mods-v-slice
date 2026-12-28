@@ -133,6 +133,17 @@ SONGS = [
         },
         "variations": {},
     },
+    {
+        "id": "intertwined-ex",
+        "default": {
+            "root": BOB, "folder": "intertwined", "chart": "intertwined-ex.json", "audio": "intertwined",
+            "inst": "InstEX.ogg", "voices": "VoicesEX.ogg",
+            "difficulty": "hard", "rating": 9, "songName": "Intertwined EX",
+            "scripts": "intertwined-ex", "noteStyle": "intertwined-ex",
+            "kade_chart": True,
+        },
+        "variations": {},
+    },
 ]
 
 # All characters referenced by charts, stages, scripts and character swaps.
@@ -187,7 +198,7 @@ def num(v):
 # ---------------------------------------------------------------------------
 # Chart conversion
 # ---------------------------------------------------------------------------
-def convert_chart(song, chart_path, difficulty):
+def convert_chart(song, chart_path, difficulty, kade_chart=False):
     data = load_json(chart_path)["song"]
     sections = data.get("notes", [])
     notes = []
@@ -204,7 +215,13 @@ def convert_chart(song, chart_path, difficulty):
                 continue
             if d > 7:
                 d = d % 8
-            if not must_hit:
+            if kade_chart:
+                # Kade routes lanes 4-7 to the opposite side (mustHitSection is
+                # inverted for them); v-slice expects lane + 0 for player, +4 for opponent.
+                lane = d % 4
+                is_player = (d < 4) == must_hit
+                d = lane + (0 if is_player else 4)
+            elif not must_hit:
                 d = d - 4 if d >= 4 else d + 4
             rec = OrderedDict()
             rec["t"] = num(round(t, 4))
@@ -291,7 +308,7 @@ def build_songs():
         for var_id, v in variants:
             song_root = Path(v.get("root", SRC))
             folder = song_root / "data" / v["folder"]
-            chart_raw, notes = convert_chart(sid, folder / v["chart"], v["difficulty"])
+            chart_raw, notes = convert_chart(sid, folder / v["chart"], v["difficulty"], bool(v.get("kade_chart", False)))
             time_changes = build_time_changes(chart_raw)
             is_default = var_id == "default"
             suffix = "" if is_default else "-" + var_id
@@ -330,7 +347,7 @@ def build_songs():
             chars["playerVocals"] = []
             play["characters"] = chars
             play["stage"] = chart_raw.get("stage") or "mainStage"
-            play["noteStyle"] = "split-ex" if sid == "split-ex" else "funkin"
+            play["noteStyle"] = v.get("noteStyle") or ("split-ex" if sid == "split-ex" else "funkin")
             play["ratings"] = {v["difficulty"]: v["rating"]}
             play["album"] = None
             play["previewStart"] = 0
