@@ -23,7 +23,6 @@ import flixel.addons.effects.FlxTrail;
 import funkin.play.scoring.Scoring.ScoringRank;
 import flixel.util.FlxColor;
 import funkin.ui.story.Level;
-import funkin.ui.PixelatedIcon;
 import funkin.util.TouchUtil;
 import funkin.util.SwipeUtil;
 
@@ -33,7 +32,7 @@ class SongMenuItem extends FlxSpriteGroup
 {
   public var capsule:FlxSprite;
 
-  var pixelIcon:PixelatedIcon;
+  var pixelIcon:CapsuleHeadIcon;
 
   /**
    * Modify this by calling `init()`
@@ -195,7 +194,7 @@ class SongMenuItem extends FlxSpriteGroup
     // TODO: Use value from metadata instead of random.
     updateDifficultyRating(FlxG.random.int(0, 20));
 
-    pixelIcon = new PixelatedIcon(160, 35);
+    pixelIcon = new CapsuleHeadIcon(47, 22);
     add(pixelIcon);
     grpHide.add(pixelIcon);
 
@@ -440,6 +439,7 @@ class SongMenuItem extends FlxSpriteGroup
     if (freeplayData == null)
     {
       songText.text = 'Random';
+      pixelIcon.setCharacter('');
       pixelIcon.visible = false;
       ranking.visible = false;
       favIcon.visible = false;
@@ -752,7 +752,7 @@ class SongMenuItem extends FlxSpriteGroup
       textAppear();
       songText.flickerText();
     }
-    if (pixelIcon != null && pixelIcon.visible)
+    if (pixelIcon != null && pixelIcon.visible && pixelIcon.animation.exists('confirm'))
     {
       pixelIcon.animation.play('confirm');
     }
