@@ -1163,9 +1163,9 @@ class Strumline extends FlxSpriteGroup
       #if mobile
       if (inArrowControlSchemeMode)
       {
-        final amplification:Float = (FlxG.width / FlxG.height) / (FlxG.initialWidth / FlxG.initialHeight);
-        trueScale.set(strumlineScale.x - ((FlxG.height / FlxG.width) * 0.2) * amplification,
-          strumlineScale.y - ((FlxG.height / FlxG.width) * 0.2) * amplification);
+        final amplification:Float = (FlxG.initialWidth / FlxG.initialHeight) / (FlxG.initialWidth / FlxG.initialHeight);
+        trueScale.set(strumlineScale.x - ((FlxG.initialHeight / FlxG.initialWidth) * 0.2) * amplification,
+          strumlineScale.y - ((FlxG.initialHeight / FlxG.initialWidth) * 0.2) * amplification);
       }
       #end
 
@@ -1344,7 +1344,7 @@ class Strumline extends FlxSpriteGroup
   {
     var pos:Float = 0;
     #if mobile
-    if (inArrowControlSchemeMode && isPlayer) pos = 35 * (FlxG.width / FlxG.height) / (FlxG.initialWidth / FlxG.initialHeight);
+    if (inArrowControlSchemeMode && isPlayer) pos = 35 * (FlxG.initialWidth / FlxG.initialHeight) / (FlxG.initialWidth / FlxG.initialHeight);
     #end
     return switch (direction)
     {

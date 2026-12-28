@@ -1812,7 +1812,8 @@ def build_split_ex_overlay_code():
     spr.loadGraphic(Paths.image(names[index]));
     spr.scrollFactor.set(0, 0);
     spr.cameras = [ps.camHUD];
-    spr.screenCenter();
+    spr.x = (FlxG.initialWidth - spr.width) * 0.5;
+    spr.y = (FlxG.initialHeight - spr.height) * 0.5;
     spr.zIndex = 640;
     ps.add(spr);
     splitCountdownSprites.push(spr);
@@ -2423,6 +2424,23 @@ HELPERS_HS = r"""
   var pendingVideoCleanup:Bool = false;
   var midVideosPausedByMenu:Bool = false;
 
+  function fitMidVideo(v:Dynamic, cam:Dynamic):Void {
+    if (v == null || cam == null) return;
+    try {
+      if (v.bitmap == null || v.bitmap.bitmapData == null) return;
+      var vw:Float = v.bitmap.bitmapData.width;
+      var vh:Float = v.bitmap.bitmapData.height;
+      var camW:Float = cam.width;
+      var camH:Float = cam.height;
+      if (vw <= 0 || vh <= 0 || camW <= 0 || camH <= 0) return;
+      var sc:Float = Math.min(camW / vw, camH / vh);
+      v.setGraphicSize(vw * sc, vh * sc);
+      v.updateHitbox();
+      v.x = (camW - v.width) * 0.5;
+      v.y = (camH - v.height) * 0.5;
+    } catch (e:Dynamic) { }
+  }
+
   function makeMidVideoSprite(name:String):Dynamic {
     var ps = PlayState.instance;
     if (ps == null) return null;
@@ -2441,12 +2459,12 @@ HELPERS_HS = r"""
     } catch (e:Dynamic) { }
     try {
       vid.bitmap.onFormatSetup.add(function():Void {
-        if (vid.bitmap != null && vid.bitmap.bitmapData != null) {
-          var sc:Float = Math.min(FlxG.width / vid.bitmap.bitmapData.width, FlxG.height / vid.bitmap.bitmapData.height);
-          vid.setGraphicSize(vid.bitmap.bitmapData.width * sc, vid.bitmap.bitmapData.height * sc);
-          vid.updateHitbox();
-          vid.screenCenter();
-        }
+        var targetCam:Dynamic = null;
+        try {
+          if (vid.cameras != null && vid.cameras.length > 0) targetCam = vid.cameras[0];
+        } catch (e:Dynamic) { }
+        if (targetCam == null) targetCam = ps.camHUD;
+        fitMidVideo(vid, targetCam);
       });
       vid.bitmap.onEndReached.add(function():Void {
         if (activeVideos.indexOf(vid) >= 0) pendingVideoCleanup = true;
@@ -2618,6 +2636,7 @@ HELPERS_HS = r"""
     backdrop.zIndex = bgIndex;
     vid.cameras = [cam];
     vid.zIndex = vidIndex;
+    fitMidVideo(vid, cam);
     vid.visible = true;
     vid.active = false;
     try { vid.alpha = 1.0; } catch (e:Dynamic) { }
@@ -2996,7 +3015,8 @@ BOXING_WG_EXTRA_HS = r"""
       splashMatt.animation.addByPrefix("BF", "BF Drop Effect instance ", 12, false);
       splashMatt.scale.set(2.5, 2.5);
       splashMatt.updateHitbox();
-      splashMatt.screenCenter();
+      splashMatt.x = (FlxG.initialWidth - splashMatt.width) * 0.5;
+      splashMatt.y = (FlxG.initialHeight - splashMatt.height) * 0.5;
       splashMatt.scrollFactor.set(0, 0);
       splashMatt.cameras = [ps.camHUD];
       splashMatt.zIndex = 700;
@@ -3008,7 +3028,8 @@ BOXING_WG_EXTRA_HS = r"""
       splashBf.animation.addByPrefix("BF", "BF Drop Effect instance ", 12, false);
       splashBf.scale.set(2.5, 2.5);
       splashBf.updateHitbox();
-      splashBf.screenCenter();
+      splashBf.x = (FlxG.initialWidth - splashBf.width) * 0.5;
+      splashBf.y = (FlxG.initialHeight - splashBf.height) * 0.5;
       splashBf.scrollFactor.set(0, 0);
       splashBf.cameras = [ps.camHUD];
       splashBf.zIndex = 700;
@@ -3083,19 +3104,21 @@ BOXING_WG_EXTRA_HS = r"""
     if (zoom <= 0.01) zoom = 0.6;
     var followX:Float = ps.cameraFollowPoint.x;
     var followY:Float = ps.cameraFollowPoint.y;
-    var scrollX:Float = followX - FlxG.width * 0.5;
-    var scrollY:Float = followY - FlxG.height * 0.5;
+    var stageW:Float = FlxG.initialWidth;
+    var stageH:Float = FlxG.initialHeight;
+    var scrollX:Float = followX - stageW * 0.5;
+    var scrollY:Float = followY - stageH * 0.5;
     var dad = stage.getDad();
     if (dad != null) {
       dad.scrollFactor.set(0, 0.5);
-      dad.x = scrollX * 0.0 + (FlxG.width * 0.5) - 370.0 / zoom - dad.width * 0.5;
-      dad.y = scrollY * 0.5 + (FlxG.height * 0.5) - 100.0 / zoom - dad.height * 0.5;
+      dad.x = scrollX * 0.0 + (stageW * 0.5) - 370.0 / zoom - dad.width * 0.5;
+      dad.y = scrollY * 0.5 + (stageH * 0.5) - 100.0 / zoom - dad.height * 0.5;
     }
     var bf = stage.getBoyfriend();
     if (bf != null) {
       bf.scrollFactor.set(0, 0.3);
-      bf.x = (FlxG.width * 0.5) - bf.width * 0.5;
-      bf.y = scrollY * 0.3 + (FlxG.height * 0.5) + 350.0 / zoom - bf.height * 0.5;
+      bf.x = (stageW * 0.5) - bf.width * 0.5;
+      bf.y = scrollY * 0.3 + (stageH * 0.5) + 350.0 / zoom - bf.height * 0.5;
     }
   }
 

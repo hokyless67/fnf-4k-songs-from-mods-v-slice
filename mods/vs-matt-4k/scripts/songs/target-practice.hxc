@@ -1217,6 +1217,23 @@ class TargetPracticeSong extends Song
   var pendingVideoCleanup:Bool = false;
   var midVideosPausedByMenu:Bool = false;
 
+  function fitMidVideo(v:Dynamic, cam:Dynamic):Void {
+    if (v == null || cam == null) return;
+    try {
+      if (v.bitmap == null || v.bitmap.bitmapData == null) return;
+      var vw:Float = v.bitmap.bitmapData.width;
+      var vh:Float = v.bitmap.bitmapData.height;
+      var camW:Float = cam.width;
+      var camH:Float = cam.height;
+      if (vw <= 0 || vh <= 0 || camW <= 0 || camH <= 0) return;
+      var sc:Float = Math.min(camW / vw, camH / vh);
+      v.setGraphicSize(vw * sc, vh * sc);
+      v.updateHitbox();
+      v.x = (camW - v.width) * 0.5;
+      v.y = (camH - v.height) * 0.5;
+    } catch (e:Dynamic) { }
+  }
+
   function makeMidVideoSprite(name:String):Dynamic {
     var ps = PlayState.instance;
     if (ps == null) return null;
@@ -1235,12 +1252,12 @@ class TargetPracticeSong extends Song
     } catch (e:Dynamic) { }
     try {
       vid.bitmap.onFormatSetup.add(function():Void {
-        if (vid.bitmap != null && vid.bitmap.bitmapData != null) {
-          var sc:Float = Math.min(FlxG.width / vid.bitmap.bitmapData.width, FlxG.height / vid.bitmap.bitmapData.height);
-          vid.setGraphicSize(vid.bitmap.bitmapData.width * sc, vid.bitmap.bitmapData.height * sc);
-          vid.updateHitbox();
-          vid.screenCenter();
-        }
+        var targetCam:Dynamic = null;
+        try {
+          if (vid.cameras != null && vid.cameras.length > 0) targetCam = vid.cameras[0];
+        } catch (e:Dynamic) { }
+        if (targetCam == null) targetCam = ps.camHUD;
+        fitMidVideo(vid, targetCam);
       });
       vid.bitmap.onEndReached.add(function():Void {
         if (activeVideos.indexOf(vid) >= 0) pendingVideoCleanup = true;
@@ -1412,6 +1429,7 @@ class TargetPracticeSong extends Song
     backdrop.zIndex = bgIndex;
     vid.cameras = [cam];
     vid.zIndex = vidIndex;
+    fitMidVideo(vid, cam);
     vid.visible = true;
     vid.active = false;
     try { vid.alpha = 1.0; } catch (e:Dynamic) { }

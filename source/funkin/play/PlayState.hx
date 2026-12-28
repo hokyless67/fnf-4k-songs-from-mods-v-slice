@@ -31,6 +31,7 @@ import funkin.data.song.SongRegistry;
 import funkin.data.stage.StageRegistry;
 import funkin.graphics.FunkinCamera;
 import funkin.graphics.FunkinSprite;
+import funkin.graphics.shaders.WideSideBlurShader;
 import funkin.Highscore.Tallies;
 import funkin.input.PreciseInputManager;
 import funkin.modding.events.ScriptEvent;
@@ -631,6 +632,32 @@ class PlayState extends MusicBeatSubState
   public var camTransition:FunkinCamera;
 
   /**
+   * Cameras that fill the extra horizontal area on wide screens with a cheap blurred
+   * copy of the edge of the 16:9 gameplay view. They render a solid dark color when
+   * the blur cannot be used.
+   */
+  var camSideLeft:Null<FunkinCamera>;
+  var camSideRight:Null<FunkinCamera>;
+  var sideBlurLeft:Null<WideSideBlurShader>;
+  var sideBlurRight:Null<WideSideBlurShader>;
+
+  /**
+   * Width of the left/right side fill in logical pixels.
+   */
+  var sideFillLeftWidth:Int = 0;
+  var sideFillRightWidth:Int = 0;
+  var sideFillBlur:Bool = false;
+  var sideLeftIsDefaultTarget:Bool = false;
+  var sideRightIsDefaultTarget:Bool = false;
+  var gameplayLeft:Float = 0.0;
+  var lastWideLayoutWidth:Int = -1;
+  var lastWideLayoutHeight:Int = -1;
+
+  static inline final SIDE_EDGE_PX:Float = 50.0;
+  static inline final SIDE_BLUR_PX:Float = 12.0;
+  static final SIDE_FILL_COLOR:FlxColor = 0xFF0E0E13;
+
+  /**
    * The combo popups. Includes the real-time combo counter and the rating.
    */
   public var comboPopUps:PopUpStuff;
@@ -908,6 +935,8 @@ class PlayState extends MusicBeatSubState
 
         if (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows)
         {
+          // Arrow hints line up with the player strumline inside the centered HUD viewport.
+          hitbox.cameras = [camHUD];
           for (direction in Strumline.DIRECTIONS)
           {
             hitbox.getFirstHintByDirection(direction).follow(playerStrumline.getByDirection(direction));
@@ -1927,6 +1956,182 @@ class PlayState extends MusicBeatSubState
     return true;
   }
 
+  override public function draw():Void
+  {
+    updateWideSideFill();
+    super.draw();
+  }
+
+  /**
+   * Applies the 16:9 centered gameplay layout to the stage/HUD/cutscene cameras
+   * and updates the side fill cameras for the current screen aspect ratio.
+   */
+  function applyWideCameraLayout():Void
+  {
+    final baseW:Int = FlxG.initialWidth;
+    final baseH:Int = FlxG.initialHeight;
+    final baseY:Float = (FlxG.height - baseH) * 0.5;
+
+    // The gameplay stage and HUD stay in a centered 16:9 viewport.
+    camGame.setSize(baseW, baseH);
+    camGame.setPosition(gameplayLeft, baseY);
+    camHUD.setSize(baseW, baseH);
+    camHUD.setPosition(gameplayLeft, baseY);
+    camCutouts.setSize(baseW, baseH);
+    camCutouts.setPosition(gameplayLeft, baseY);
+    // Cutscenes, subtitles and videos keep using the full display width.
+    camCutscene.setSize(FlxG.width, FlxG.height);
+    camCutscene.setPosition(0, 0);
+    camSubtitles.setSize(FlxG.width, FlxG.height);
+    camSubtitles.setPosition(0, 0);
+
+    final sideLeftW:Int = Std.int(Math.max(1, sideFillLeftWidth));
+    final sideRightW:Int = Std.int(Math.max(1, sideFillRightWidth));
+    if (camSideLeft != null)
+    {
+      camSideLeft.setSize(sideLeftW, baseH);
+      camSideLeft.setPosition(0, baseY);
+    }
+    if (camSideRight != null)
+    {
+      camSideRight.setSize(sideRightW, baseH);
+      camSideRight.setPosition(FlxG.width - sideRightW, baseY);
+    }
+    lastWideLayoutWidth = FlxG.width;
+    lastWideLayoutHeight = FlxG.height;
+  }
+
+  /**
+   * Creates the cheap single-pass blur filters for both side cameras.
+   * If the filter cannot be created the side cameras keep rendering the opaque
+   * dark fill color instead of the stage.
+   */
+  function rebuildSideBlurFilters():Void
+  {
+    if (camSideLeft == null || camSideRight == null) return;
+
+    sideFillBlur = false;
+    sideBlurLeft = null;
+    sideBlurRight = null;
+    camSideLeft.filters = null;
+    camSideRight.filters = null;
+    camSideLeft.filtersEnabled = false;
+    camSideRight.filtersEnabled = false;
+
+    try
+    {
+      if (!FlxG.renderTile) throw 'Side blur requires tile rendering.';
+      sideBlurLeft = new WideSideBlurShader(SIDE_BLUR_PX / Math.max(1, sideFillLeftWidth), SIDE_BLUR_PX / FlxG.initialHeight);
+      sideBlurRight = new WideSideBlurShader(SIDE_BLUR_PX / Math.max(1, sideFillRightWidth), SIDE_BLUR_PX / FlxG.initialHeight);
+      camSideLeft.filters = [new openfl.filters.ShaderFilter(sideBlurLeft)];
+      camSideRight.filters = [new openfl.filters.ShaderFilter(sideBlurRight)];
+      camSideLeft.filtersEnabled = true;
+      camSideRight.filtersEnabled = true;
+      sideFillBlur = true;
+    }
+    catch (e:Dynamic)
+    {
+      sideFillBlur = false;
+      sideBlurLeft = null;
+      sideBlurRight = null;
+      camSideLeft.filters = null;
+      camSideRight.filters = null;
+      camSideLeft.filtersEnabled = false;
+      camSideRight.filtersEnabled = false;
+    }
+
+    camSideLeft.bgColor = SIDE_FILL_COLOR;
+    camSideRight.bgColor = SIDE_FILL_COLOR;
+    camSideLeft.visible = sideFillLeftWidth > 0;
+    camSideRight.visible = sideFillRightWidth > 0;
+
+    final wantLeftDefault:Bool = sideFillBlur && sideFillLeftWidth > 0;
+    final wantRightDefault:Bool = sideFillBlur && sideFillRightWidth > 0;
+    if (FlxG.cameras != null && FlxG.cameras.list.contains(camSideLeft))
+    {
+      if (wantLeftDefault != sideLeftIsDefaultTarget)
+      {
+        FlxG.cameras.setDefaultDrawTarget(camSideLeft, wantLeftDefault);
+        sideLeftIsDefaultTarget = wantLeftDefault;
+      }
+      if (wantRightDefault != sideRightIsDefaultTarget)
+      {
+        FlxG.cameras.setDefaultDrawTarget(camSideRight, wantRightDefault);
+        sideRightIsDefaultTarget = wantRightDefault;
+      }
+    }
+  }
+
+  /**
+   * Keeps the side cameras sampling the outermost 50px of the 16:9 scene and keeps
+   * the centered gameplay viewport in sync with the current screen size.
+   */
+  function updateWideSideFill():Void
+  {
+    if (camSideLeft == null || camSideRight == null) return;
+
+    if (FlxG.width != lastWideLayoutWidth || FlxG.height != lastWideLayoutHeight)
+    {
+      final baseW:Int = FlxG.initialWidth;
+      final extraW:Int = Std.int(Math.max(0, FlxG.width - baseW));
+      sideFillLeftWidth = Std.int(extraW / 2);
+      sideFillRightWidth = extraW - sideFillLeftWidth;
+      gameplayLeft = sideFillLeftWidth;
+      applyWideCameraLayout();
+      rebuildSideBlurFilters();
+
+      #if mobile
+      if (pauseButton != null)
+      {
+        pauseButton.setPosition(gameplayLeft + FlxG.initialWidth - pauseButton.width - 35, 35);
+        if (pauseCircle != null)
+        {
+          pauseCircle.x = (pauseButton.x + (pauseButton.width / 2)) - (pauseCircle.width / 2);
+          pauseCircle.y = (pauseButton.y + (pauseButton.height / 2)) - (pauseCircle.height / 2);
+        }
+      }
+      #end
+    }
+
+    if (sideFillLeftWidth <= 0 && sideFillRightWidth <= 0) return;
+
+    final baseW:Float = FlxG.initialWidth;
+    final baseH:Float = FlxG.initialHeight;
+    final zoomX:Float = camGame.scaleX;
+    final zoomY:Float = camGame.scaleY;
+    if (zoomX <= 0.0001 || zoomY <= 0.0001) return;
+
+    final viewX:Float = camGame.scroll.x + 0.5 * baseW * (1.0 - 1.0 / zoomX);
+    final viewY:Float = camGame.scroll.y + 0.5 * baseH * (1.0 - 1.0 / zoomY);
+    final viewW:Float = baseW / zoomX;
+    final stripWorldW:Float = viewW * (SIDE_EDGE_PX / baseW);
+
+    syncSideCamera(camSideLeft, sideFillLeftWidth, 0.0, viewX, viewY, stripWorldW, zoomY, baseH);
+    syncSideCamera(camSideRight, sideFillRightWidth, FlxG.width - sideFillRightWidth, viewX + viewW - stripWorldW, viewY, stripWorldW, zoomY, baseH);
+  }
+
+  function syncSideCamera(cam:FunkinCamera, panelWidth:Int, screenX:Float, targetViewX:Float, targetViewY:Float, stripWorldW:Float, zoomY:Float, baseH:Float):Void
+  {
+    if (cam == null) return;
+
+    if (panelWidth < 1 || stripWorldW <= 0.0001)
+    {
+      cam.visible = false;
+      return;
+    }
+
+    cam.visible = true;
+    final baseY:Float = (FlxG.height - baseH) * 0.5;
+    if (cam.width != panelWidth || cam.height != Std.int(baseH)) cam.setSize(panelWidth, Std.int(baseH));
+    if (cam.x != screenX || cam.y != baseY) cam.setPosition(screenX, baseY);
+
+    final scaleX:Float = panelWidth / stripWorldW;
+    if (Math.abs(cam.scaleX - scaleX) > 0.0001 || Math.abs(cam.scaleY - zoomY) > 0.0001) cam.setScale(scaleX, zoomY);
+
+    cam.scroll.x = targetViewX - 0.5 * panelWidth * (1.0 - 1.0 / scaleX);
+    cam.scroll.y = targetViewY - 0.5 * baseH * (1.0 - 1.0 / zoomY);
+  }
+
   override public function destroy():Void
   {
     performCleanup();
@@ -1956,17 +2161,43 @@ class PlayState extends MusicBeatSubState
      */
   function initCameras():Void
   {
+    final baseW:Int = FlxG.initialWidth;
+    final baseH:Int = FlxG.initialHeight;
+    final extraW:Int = Std.int(Math.max(0, FlxG.width - baseW));
+    sideFillLeftWidth = Std.int(extraW / 2);
+    sideFillRightWidth = extraW - sideFillLeftWidth;
+    gameplayLeft = sideFillLeftWidth;
+
+    final baseY:Int = Std.int((FlxG.height - baseH) * 0.5);
+    final sideLeftW:Int = Std.int(Math.max(1, sideFillLeftWidth));
+    final sideRightW:Int = Std.int(Math.max(1, sideFillRightWidth));
+    camSideLeft = new FunkinCamera('playStateCamSideLeft', 0, baseY, sideLeftW, baseH);
+    camSideRight = new FunkinCamera('playStateCamSideRight', Std.int(Math.max(0, FlxG.width - sideRightW)), baseY, sideRightW, baseH);
+    camSideLeft.bgColor = SIDE_FILL_COLOR;
+    camSideRight.bgColor = SIDE_FILL_COLOR;
+    camSideLeft.useBgAlphaBlending = false;
+    camSideRight.useBgAlphaBlending = false;
+    camSideLeft.visible = false;
+    camSideRight.visible = false;
+
+    applyWideCameraLayout();
+    rebuildSideBlurFilters();
+
     camGame.bgColor = BACKGROUND_COLOR; // Show a pink background behind the stage.
     camHUD.bgColor.alpha = 0; // Show the game scene behind the camera.
     camCutscene.bgColor.alpha = 0; // Show the game scene behind the camera.
-    camCutouts.setPosition((FlxG.width - FlxG.initialWidth) / 2, (FlxG.height - FlxG.initialHeight) / 2);
-    camCutouts.setSize(FlxG.initialWidth, FlxG.initialHeight);
     camCutouts.bgColor.alpha = 0; // Show the game scene behind the camera.
     if (Preferences.subtitles) camSubtitles.bgColor.alpha = 0; // Show the game scene behind the camera.
     camPause.bgColor.alpha = 0; // Show the game scene behind the camera.
     camTransition.bgColor.alpha = 0;
 
+    final leftDefault:Bool = sideFillBlur && sideFillLeftWidth > 0;
+    final rightDefault:Bool = sideFillBlur && sideFillRightWidth > 0;
     FlxG.cameras.reset(camGame);
+    FlxG.cameras.insert(camSideLeft, 0, leftDefault);
+    FlxG.cameras.insert(camSideRight, 1, rightDefault);
+    sideLeftIsDefaultTarget = leftDefault;
+    sideRightIsDefaultTarget = rightDefault;
     FlxG.cameras.add(camHUD, false);
     FlxG.cameras.add(camCutscene, false);
     FlxG.cameras.add(camCutouts, false);
@@ -1992,10 +2223,10 @@ class PlayState extends MusicBeatSubState
       && !ControlsHandler.hasExternalInputDevice)
       || #end Preferences.downscroll;
 
-    var healthBarYPos:Float = isDownscroll ? FlxG.height * 0.1 : FlxG.height * 0.9;
+    var healthBarYPos:Float = isDownscroll ? FlxG.initialHeight * 0.1 : FlxG.initialHeight * 0.9;
 
     healthBarBG.y = healthBarYPos;
-    healthBarBG.screenCenter(X);
+    healthBarBG.x = (FlxG.initialWidth - healthBarBG.width) / 2;
     healthBarBG.scrollFactor.set(0, 0);
     healthBarBG.zIndex = 800;
     add(healthBarBG);
@@ -2056,7 +2287,8 @@ class PlayState extends MusicBeatSubState
     menuBG.color = 0xFF4CAF50;
     menuBG.setGraphicSize(Std.int(menuBG.width * 1.1));
     menuBG.updateHitbox();
-    menuBG.screenCenter();
+    menuBG.x = (FlxG.initialWidth - menuBG.width) / 2;
+    menuBG.y = (FlxG.initialHeight - menuBG.height) / 2;
     menuBG.scrollFactor.set(0, 0);
     menuBG.zIndex = -1000;
     add(menuBG);
@@ -2246,19 +2478,18 @@ class PlayState extends MusicBeatSubState
     add(playerStrumline);
     add(opponentStrumline);
 
-    final cutoutSize = FullScreenScaleMode.gameCutoutSize.x / 2.5;
-    // Position the player strumline on the right half of the screen
-    playerStrumline.x = (FlxG.width / 2 + Constants.STRUMLINE_X_OFFSET) + (cutoutSize / 2.0); // Classic style
-    // playerStrumline.x = FlxG.width - playerStrumline.width - Constants.STRUMLINE_X_OFFSET; // Centered style
+    // Position the player strumline on the right half of the 16:9 gameplay view
+    playerStrumline.x = (FlxG.initialWidth / 2 + Constants.STRUMLINE_X_OFFSET); // Classic style
+    // playerStrumline.x = FlxG.initialWidth - playerStrumline.width - Constants.STRUMLINE_X_OFFSET; // Centered style
 
-    playerStrumline.y = Preferences.downscroll ? FlxG.height - playerStrumline.height - Constants.STRUMLINE_Y_OFFSET - noteStyle.getStrumlineOffsets()[1] : Constants.STRUMLINE_Y_OFFSET;
+    playerStrumline.y = Preferences.downscroll ? FlxG.initialHeight - playerStrumline.height - Constants.STRUMLINE_Y_OFFSET - noteStyle.getStrumlineOffsets()[1] : Constants.STRUMLINE_Y_OFFSET;
 
     playerStrumline.zIndex = 1001;
     playerStrumline.cameras = [camHUD];
 
-    // Position the opponent strumline on the left half of the screen
-    opponentStrumline.x = Constants.STRUMLINE_X_OFFSET + cutoutSize;
-    opponentStrumline.y = Preferences.downscroll ? FlxG.height - opponentStrumline.height - Constants.STRUMLINE_Y_OFFSET - noteStyle.getStrumlineOffsets()[1] : Constants.STRUMLINE_Y_OFFSET;
+    // Position the opponent strumline on the left half of the 16:9 gameplay view
+    opponentStrumline.x = Constants.STRUMLINE_X_OFFSET;
+    opponentStrumline.y = Preferences.downscroll ? FlxG.initialHeight - opponentStrumline.height - Constants.STRUMLINE_Y_OFFSET - noteStyle.getStrumlineOffsets()[1] : Constants.STRUMLINE_Y_OFFSET;
 
     opponentStrumline.zIndex = 1000;
     opponentStrumline.cameras = [camHUD];
@@ -2280,9 +2511,11 @@ class PlayState extends MusicBeatSubState
   #if mobile
   function initNoteHitbox()
   {
-    final amplification:Float = (FlxG.width / FlxG.height) / (FlxG.initialWidth / FlxG.initialHeight);
-    final playerStrumlineScale:Float = ((FlxG.height / FlxG.width) * 1.95) * amplification;
-    final playerNoteSpacing:Float = ((FlxG.height / FlxG.width) * 2.8) * amplification;
+    final gameW:Float = FlxG.initialWidth;
+    final gameH:Float = FlxG.initialHeight;
+    final amplification:Float = (gameW / gameH) / (FlxG.initialWidth / FlxG.initialHeight);
+    final playerStrumlineScale:Float = ((gameH / gameW) * 1.95) * amplification;
+    final playerNoteSpacing:Float = ((gameH / gameW) * 2.8) * amplification;
 
     playerStrumline.strumlineScale.set(playerStrumlineScale, playerStrumlineScale);
     playerStrumline.setNoteSpacing(playerNoteSpacing);
@@ -2293,8 +2526,8 @@ class PlayState extends MusicBeatSubState
     }
     opponentStrumline.enterMiniMode(0.4 * amplification);
 
-    playerStrumline.x = (FlxG.width - playerStrumline.width) / 2 + Constants.STRUMLINE_X_OFFSET;
-    playerStrumline.y = (FlxG.height - playerStrumline.height) * 0.95 - Constants.STRUMLINE_Y_OFFSET;
+    playerStrumline.x = (gameW - playerStrumline.width) / 2 + Constants.STRUMLINE_X_OFFSET;
+    playerStrumline.y = (gameH - playerStrumline.height) * 0.95 - Constants.STRUMLINE_Y_OFFSET;
     if (currentChart?.noteStyle != 'pixel')
     {
       #if android playerStrumline.y += 10; #end
@@ -2343,7 +2576,7 @@ class PlayState extends MusicBeatSubState
     pauseButton.scale.set(0.8, 0.8);
     pauseButton.updateHitbox();
     pauseButton.animation.play('idle');
-    pauseButton.setPosition((FlxG.width - pauseButton.width) - 35, 35);
+    pauseButton.setPosition((gameplayLeft + FlxG.initialWidth - pauseButton.width) - 35, 35);
     if (camControls != null) pauseButton.cameras = [camControls];
 
     pauseCircle.scale.set(0.84, 0.8);

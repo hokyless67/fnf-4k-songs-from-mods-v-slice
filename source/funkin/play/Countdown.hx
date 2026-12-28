@@ -238,7 +238,8 @@ class Countdown
 
     countdownSprite.cameras = [PlayState.instance.camHUD];
     PlayState.instance.add(countdownSprite);
-    countdownSprite.screenCenter();
+    countdownSprite.x = (FlxG.initialWidth - countdownSprite.width) * 0.5;
+    countdownSprite.y = (FlxG.initialHeight - countdownSprite.height) * 0.5;
 
     var offsets = noteStyle.getCountdownSpriteOffsets(index);
     countdownSprite.x += offsets[0];
